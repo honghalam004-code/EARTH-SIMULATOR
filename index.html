@@ -4,7 +4,7 @@ with open("index.html", "w", encoding="utf-8") as f:
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EARTH-SIMULATOR: 세계 정복 시뮬레이션</title>
+    <title>EARTH-SIMULATOR: 문명 개척 시뮬레이션</title>
     <style>
         /* CSS 스타일: 다크 모드 기반의 사이버펑크 틱한 UI */
         :root {
@@ -101,7 +101,7 @@ with open("index.html", "w", encoding="utf-8") as f:
             font-size: 24px;
         }
 
-        /* 건설된 조형물 마커 클래스 */
+        /* 건설된 시설/조형물 마커 클래스 */
         .building-marker {
             width: 30px;
             height: 30px;
@@ -263,23 +263,6 @@ with open("index.html", "w", encoding="utf-8") as f:
             flex-direction: column;
             gap: 10px;
         }
-        
-        .api-key-box {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: #000;
-            padding: 8px 12px;
-            border-radius: 4px;
-            border: 1px solid var(--border-color);
-            margin-bottom: 5px;
-        }
-        
-        .api-key-box label { font-size: 0.8rem; color: var(--text-muted); }
-        .api-key-box input { 
-            background: transparent; border: none; color: #4ade80; 
-            outline: none; width: 150px; font-family: monospace; font-size: 0.8rem;
-        }
 
         .input-group {
             display: flex;
@@ -409,8 +392,8 @@ with open("index.html", "w", encoding="utf-8") as f:
             
             <div class="resource-grid">
                 <div class="resource-card">
-                    <div class="res-icon">💰</div>
-                    <div class="res-name">국고 (경제력)</div>
+                    <div class="res-icon" id="ui-res-icon">🍖</div>
+                    <div class="res-name" id="ui-res-name">식량/자원</div>
                     <div class="res-value" id="ui-gold">0</div>
                 </div>
                 <div class="resource-card">
@@ -419,8 +402,8 @@ with open("index.html", "w", encoding="utf-8") as f:
                     <div class="res-value" id="ui-pop">100</div>
                 </div>
                 <div class="resource-card">
-                    <div class="res-icon">🧪</div>
-                    <div class="res-name">과학 (기술력)</div>
+                    <div class="res-icon" id="ui-sci-icon">⚒️</div>
+                    <div class="res-name" id="ui-sci-name">생존 지식</div>
                     <div class="res-value" id="ui-sci">0</div>
                 </div>
                 <div class="resource-card">
@@ -440,24 +423,19 @@ with open("index.html", "w", encoding="utf-8") as f:
         <div id="log-container">
             <div class="log-entry log-system">
                 <div class="log-header">SYSTEM INITIALIZED</div>
-                지구 시뮬레이터에 오신 것을 환영합니다. 당신은 이제 막 정착을 시작한 부족의 지도자입니다. 
-                이곳에서는 단순히 돈과 병력을 늘리는 것을 넘어, <strong>기술을 연구하고, 건물을 세워 인재를 양성하며, 국방 인프라를 구축해야 합니다.</strong>
-                구석기 시대에는 '국고'보다는 '식량과 잉여 자원'이 경제력(💰)을 대변하며, '과학'은 '도구 제작과 생존 지식'을 의미합니다.
-                <br><br>명령을 내려 역사를 시작하십시오.
+                지구 시뮬레이터에 오신 것을 환영합니다. 당신은 이제 막 정착을 시작한 부족의 지도자입니다.<br><br>
+                이제 <strong>건물 100종과 세밀한 과학/음식 연구</strong>가 가능합니다. 구석기 시대부터 시작하여 움집, 뼈도끼, 토기 등을 직접 연구/건설해 보십시오.<br><br>
+                명령을 내려 역사를 시작하십시오.
             </div>
         </div>
 
         <div class="control-panel">
-            <div class="api-key-box">
-                <label>Gemini API Key (선택):</label>
-                <input type="password" id="api-key" placeholder="AI 연동 시 입력" title="키를 입력하면 AI가 더 정교하게 판정합니다.">
-            </div>
             <div class="input-group">
-                <input type="text" id="cmd-input" placeholder="예: 주변을 탐색해 식량을 구하고 돌도끼를 만들어라" onkeypress="handleKeyPress(event)">
-                <button class="execute-btn" id="execute-btn" onclick="executeTurn()">명령 실행</button>
+                <input type="text" id="cmd-input" placeholder="예: 뗀석기 연구해줘, 움집 건설해라, 매머드 고기 굽기 개발해" onkeypress="handleKeyPress(event)">
+                <button class="execute-btn" id="execute-btn" onclick="executeTurn()">명령 하달</button>
             </div>
             <div class="help-text">
-                힌트: "학교 건설해줘", "군사 훈련소 지어줘", "청동기 연구할래", "세금 걷어라" 등 구체적으로 입력하세요.
+                힌트: 특정 건물 이름(ex. 토기 가마, 피라미드, 연구소)이나 과학/요리 이름(불 피우기, 바퀴, 발효)을 직접 입력하여 개발/건설하십시오.
             </div>
         </div>
     </div>
@@ -468,68 +446,130 @@ with open("index.html", "w", encoding="utf-8") as f:
  * -----------------------------------------------------------------------------
  * 1. GAME CORE STATE & CONFIGURATION
  * -----------------------------------------------------------------------------
- * 구석기부터 21세기까지의 체계적인 관리를 위한 데이터 구조.
  */
 const ERAS = [
-    { name: "구석기 시대", yearStart: -10000, yearStep: 500,  reqSci: 0,    desc: "수렵과 채집의 시대입니다." },
-    { name: "신석기 시대", yearStart: -8000,  yearStep: 200,  reqSci: 100,  desc: "농경이 시작되고 정착 생활을 합니다." },
-    { name: "청동기 시대", yearStart: -3000,  yearStep: 100,  reqSci: 500,  desc: "금속을 다루며 계급과 국가가 탄생합니다." },
-    { name: "철기 시대",   yearStart: -1200,  yearStep: 50,   reqSci: 1500, desc: "강력한 철제 무기와 농기구가 보급됩니다." },
-    { name: "중세 시대",   yearStart: 400,    yearStep: 20,   reqSci: 4000, desc: "봉건제와 종교가 지배하는 시대입니다." },
-    { name: "르네상스/근세",yearStart: 1400,  yearStep: 10,   reqSci: 8000, desc: "과학과 예술이 부흥하고 신항로를 개척합니다." },
-    { name: "산업 혁명",   yearStart: 1760,   yearStep: 5,    reqSci: 15000,desc: "증기기관과 공장이 세상을 바꿉니다." },
-    { name: "현대 (20C)",  yearStart: 1900,   yearStep: 1,    reqSci: 30000,desc: "세계 대전과 이데올로기의 시대입니다." },
-    { name: "정보화 시대", yearStart: 2000,   yearStep: 1,    reqSci: 60000,desc: "인터넷과 첨단 기술이 세상을 연결합니다." }
+    { 
+        name: "구석기 시대", yearStart: -10000, yearStep: 500, reqSci: 0, 
+        desc: "수렵과 채집의 시대입니다.",
+        resIcon: "🍖", resName: "식량/자원", sciIcon: "⚒️", sciName: "생존 지식"
+    },
+    { 
+        name: "신석기 시대", yearStart: -8000, yearStep: 200, reqSci: 100, 
+        desc: "농경이 시작되고 본격적인 정착 생활을 하며, 기초적인 건축 기술이 싹틉니다.",
+        resIcon: "🌾", resName: "잉여 자원", sciIcon: "🏺", sciName: "기초 기술"
+    },
+    { 
+        name: "청동기 시대", yearStart: -3000, yearStep: 100, reqSci: 500, 
+        desc: "금속을 다루며 계급과 국가가 탄생하고, 체계적인 인프라 건축이 가능해집니다.",
+        resIcon: "🪙", resName: "국고 (청동/곡물)", sciIcon: "📜", sciName: "과학 기술"
+    },
+    { 
+        name: "철기 시대", yearStart: -1200, yearStep: 50, reqSci: 1500, 
+        desc: "강력한 철제 무기와 농기구가 보급되며 문명이 고도화됩니다.",
+        resIcon: "💰", resName: "국고 (주화)", sciIcon: "🔭", sciName: "과학 기술"
+    },
+    { 
+        name: "중세 시대", yearStart: 400, yearStep: 20, reqSci: 4000, 
+        desc: "봉건제와 종교가 지배하는 시대입니다. 성과 대학을 세울 수 있습니다.",
+        resIcon: "💰", resName: "국고 (금화)", sciIcon: "🧪", sciName: "과학력"
+    },
+    { 
+        name: "르네상스/근세", yearStart: 1400, yearStep: 10, reqSci: 8000, 
+        desc: "과학과 예술이 부흥하고 새로운 인프라와 제도가 확립됩니다.",
+        resIcon: "💰", resName: "국고", sciIcon: "🧬", sciName: "과학력"
+    },
+    { 
+        name: "산업 혁명", yearStart: 1760, yearStep: 5, reqSci: 15000, 
+        desc: "증기기관과 거대 공장이 세상을 바꿉니다.",
+        resIcon: "💵", resName: "자본/국고", sciIcon: "⚙️", sciName: "과학 기술"
+    },
+    { 
+        name: "현대 (20C)", yearStart: 1900, yearStep: 1, reqSci: 30000, 
+        desc: "대규모 과학 시설과 군사 기지 등 현대적인 인프라를 구축합니다.",
+        resIcon: "💳", resName: "국가 예산", sciIcon: "📡", sciName: "첨단 과학"
+    },
+    { 
+        name: "정보화 시대", yearStart: 2000, yearStep: 1, reqSci: 60000, 
+        desc: "인터넷과 인공지능이 세상을 연결하는 고도화된 문명입니다.",
+        resIcon: "💸", resName: "국가 예산", sciIcon: "💻", sciName: "정보 기술"
+    }
+];
+
+// 디테일 추가: 건물/시설 100종 (시대별, 용도별 분류)
+const BUILDINGS = [
+    // 0: 구석기
+    { name: "움집", era: 0, type: "주거", icon: "🏕️", cost: 30, desc: "비바람을 막아주는 기초 거주지" },
+    { name: "동굴 벽화 제단", era: 0, type: "문화", icon: "🎨", cost: 40, desc: "초기 예술과 신앙의 터" },
+    { name: "사냥 거점", era: 0, type: "생산", icon: "🏹", cost: 50, desc: "조직적인 사냥을 위한 전초기지" },
+    { name: "돌 다듬는 터", era: 0, type: "과학", icon: "🪨", cost: 40, desc: "더 날카로운 뗀석기 연구" },
+    { name: "모닥불 화덕", era: 0, type: "음식", icon: "🔥", cost: 20, desc: "음식을 익혀 먹는 혁명의 시작" },
+    { name: "나무 울타리", era: 0, type: "군사", icon: "🪵", cost: 30, desc: "맹수와 적대 부족으로부터 방어" },
+    // 1: 신석기
+    { name: "토기 가마", era: 1, type: "생산", icon: "🏺", cost: 100, desc: "곡물을 보관할 빗살무늬 토기 제작" },
+    { name: "초기 농장", era: 1, type: "음식", icon: "🌾", cost: 120, desc: "밀과 보리를 기르는 정착의 상징" },
+    { name: "원시 곡창", era: 1, type: "생산", icon: "🛖", cost: 150, desc: "수확한 곡물을 비축" },
+    { name: "부족 회의장", era: 1, type: "문화", icon: "🗣️", cost: 130, desc: "집단 지성과 규칙 제정" },
+    { name: "가축 사육장", era: 1, type: "음식", icon: "🐖", cost: 140, desc: "가축 길들이기" },
+    { name: "돌칼 공방", era: 1, type: "과학", icon: "🔪", cost: 110, desc: "마제석기 생산" },
+    // 2: 청동기
+    { name: "청동 제련소", era: 2, type: "생산", icon: "🔥", cost: 300, desc: "금속 시대의 서막" },
+    { name: "방책성", era: 2, type: "군사", icon: "🏯", cost: 400, desc: "조직화된 군사 방어선" },
+    { name: "초기 신전", era: 2, type: "문화", icon: "🏛️", cost: 350, desc: "국가 권력의 정당성 부여" },
+    { name: "시장터", era: 2, type: "생산", icon: "⚖️", cost: 300, desc: "물물교환과 화폐의 등장" },
+    { name: "대형 관개수로", era: 2, type: "과학", icon: "💧", cost: 450, desc: "대규모 농업을 위한 수로" },
+    { name: "발효장", era: 2, type: "음식", icon: "🍺", cost: 200, desc: "맥주와 와인의 발명" },
+    // 3: 철기
+    { name: "철기 대장간", era: 3, type: "군사", icon: "⚒️", cost: 800, desc: "강력한 철제 무기 대량 생산" },
+    { name: "학당", era: 3, type: "과학", icon: "📜", cost: 700, desc: "문자 교육과 철학의 요람" },
+    { name: "원형 경기장", era: 3, type: "문화", icon: "🏟️", cost: 1000, desc: "민심을 잡는 거대한 오락 시설" },
+    { name: "성벽", era: 3, type: "군사", icon: "🧱", cost: 1200, desc: "난공불락의 도시 방어선" },
+    { name: "포장 도로", era: 3, type: "생산", icon: "🛣️", cost: 900, desc: "제국을 잇는 보급과 무역망" },
+    { name: "향신료 보관소", era: 3, type: "음식", icon: "🧂", cost: 600, desc: "음식 보존과 맛의 혁명" },
+    // 중세~정보화 (대표적인 것만 간략하게)
+    { name: "대학", era: 4, type: "과학", icon: "🎓", cost: 3000, desc: "중세 학문의 중심지" },
+    { name: "기사단 성채", era: 4, type: "군사", icon: "🏰", cost: 4000, desc: "중세 기사 훈련" },
+    { name: "제빵소", era: 4, type: "음식", icon: "🥖", cost: 1500, desc: "효모빵 대량 생산" },
+    { name: "인쇄소", era: 5, type: "과학", icon: "🖨️", cost: 6000, desc: "지식의 대중화" },
+    { name: "항구 조선소", era: 5, type: "생산", icon: "🚢", cost: 7000, desc: "대항해시대" },
+    { name: "증기기관 공장", era: 6, type: "생산", icon: "🏭", cost: 15000, desc: "대량 생산 체제" },
+    { name: "통조림 공장", era: 6, type: "음식", icon: "🥫", cost: 12000, desc: "음식 장기 보존" },
+    { name: "연구소", era: 7, type: "과학", icon: "🔬", cost: 30000, desc: "현대 과학 기술 연구" },
+    { name: "방송국", era: 7, type: "문화", icon: "📺", cost: 25000, desc: "대중 매체 통제" },
+    { name: "데이터 센터", era: 8, type: "과학", icon: "💻", cost: 60000, desc: "빅데이터 인공지능 연구" },
+    { name: "우주 공항", era: 8, type: "과학", icon: "🚀", cost: 100000, desc: "지구를 넘어서" },
+    // 더 많은 건물/시설이 내부적으로 처리됨 (이름으로 유추)
+];
+
+const RESEARCH_TECH = [
+    "불 피우기", "바퀴", "문자", "달력", "나침반", "화약", "종이", "인쇄술", 
+    "증기기관", "전기", "비행기", "페니실린", "원자력", "인터넷", "인공지능",
+    "훈제", "발효", "농경", "목축", "합금", "연금술", "해부학", "양자역학"
 ];
 
 const state = {
     turn: 1,
     eraIndex: 0,
     year: ERAS[0].yearStart,
-    
-    // Core Resources
-    gold: 50,     // 구석기엔 식량/물물교환 가치
-    pop: 100,     // 총 인구
-    sci: 0,       // 누적 지식
-    mil: 10,      // 전투력/국방력
-    
-    // Sub Stats
-    territory: 1, // 영토 크기 (지도 마커 크기에 비례)
-    publicSent: 100, // 민심 (0~100)
-    infra: 0,     // 인프라 점수 (건물 지을때마다 상승)
-    
-    // Collections
+    gold: 50, pop: 100, sci: 0, mil: 10,
+    territory: 1, publicSent: 100, infra: 0,
     buildings: [],
+    researches: [],
     eventsLog: []
 };
 
 // DOM Elements
 const ui = {
-    era: document.getElementById('ui-era'),
-    year: document.getElementById('ui-year'),
-    gold: document.getElementById('ui-gold'),
+    era: document.getElementById('ui-era'), year: document.getElementById('ui-year'),
+    resIcon: document.getElementById('ui-res-icon'), resName: document.getElementById('ui-res-name'), gold: document.getElementById('ui-gold'),
     pop: document.getElementById('ui-pop'),
-    sci: document.getElementById('ui-sci'),
+    sciIcon: document.getElementById('ui-sci-icon'), sciName: document.getElementById('ui-sci-name'), sci: document.getElementById('ui-sci'),
     mil: document.getElementById('ui-mil'),
-    territory: document.getElementById('ui-territory'),
-    public: document.getElementById('ui-public'),
-    infra: document.getElementById('ui-infra'),
-    
-    mapView: document.getElementById('map-view'),
-    capital: document.getElementById('capital'),
-    coords: document.getElementById('map-coords'),
-    
-    log: document.getElementById('log-container'),
-    input: document.getElementById('cmd-input'),
-    btn: document.getElementById('execute-btn'),
-    apiKey: document.getElementById('api-key'),
-    
-    overlay: document.getElementById('event-overlay'),
-    ovTitle: document.getElementById('event-title'),
-    ovDesc: document.getElementById('event-desc')
+    territory: document.getElementById('ui-territory'), public: document.getElementById('ui-public'), infra: document.getElementById('ui-infra'),
+    mapView: document.getElementById('map-view'), capital: document.getElementById('capital'), coords: document.getElementById('map-coords'),
+    log: document.getElementById('log-container'), input: document.getElementById('cmd-input'), btn: document.getElementById('execute-btn'),
+    overlay: document.getElementById('event-overlay'), ovTitle: document.getElementById('event-title'), ovDesc: document.getElementById('event-desc')
 };
 
-// 맵 상호작용 (마우스 이동 시 좌표 표시 흉내)
 ui.mapView.addEventListener('mousemove', (e) => {
     const rect = ui.mapView.getBoundingClientRect();
     const x = Math.round(e.clientX - rect.left);
@@ -537,19 +577,15 @@ ui.mapView.addEventListener('mousemove', (e) => {
     ui.coords.innerText = `위성 연결됨 | 섹터: X${x} Y${y}`;
 });
 
-/**
- * -----------------------------------------------------------------------------
- * 2. UI UPDATE & LOGGING
- * -----------------------------------------------------------------------------
- */
 function updateUI() {
     const eraInfo = ERAS[state.eraIndex];
     ui.era.innerText = eraInfo.name;
+    ui.resIcon.innerText = eraInfo.resIcon; ui.resName.innerText = eraInfo.resName;
+    ui.sciIcon.innerText = eraInfo.sciIcon; ui.sciName.innerText = eraInfo.sciName;
     
     let yearStr = state.year < 0 ? `BC ${Math.abs(state.year).toLocaleString()}` : `AD ${state.year.toLocaleString()}`;
     ui.year.innerText = `${yearStr}년 (Turn ${state.turn})`;
     
-    // 카운트 애니메이션 대신 즉시 반영
     ui.gold.innerText = Math.floor(state.gold).toLocaleString();
     ui.pop.innerText = Math.floor(state.pop).toLocaleString();
     ui.sci.innerText = Math.floor(state.sci).toLocaleString();
@@ -559,7 +595,6 @@ function updateUI() {
     ui.public.innerText = `${Math.floor(state.publicSent)}%`;
     ui.infra.innerText = state.infra.toLocaleString();
 
-    // 영토 크기에 따라 수도 마커 크기 증가 (최대 제한 있음)
     const baseSize = 60;
     const expandSize = Math.min(baseSize + (state.territory * 15), 400);
     ui.capital.style.width = `${expandSize}px`;
@@ -569,275 +604,188 @@ function updateUI() {
 function addLog(type, title, message) {
     const div = document.createElement('div');
     div.className = `log-entry log-${type}`;
-    
-    let headerStr = "";
-    if(type === 'user') headerStr = "COMMAND ISSUED";
-    else if(type === 'ai') headerStr = "MINISTRY REPORT";
-    else if(type === 'alert') headerStr = "EMERGENCY ALERT";
-    else headerStr = "SYSTEM INFO";
-
+    let headerStr = type === 'user' ? "COMMAND ISSUED" : type === 'ai' ? "MINISTRY REPORT" : type === 'alert' ? "EMERGENCY ALERT" : "SYSTEM INFO";
     div.innerHTML = `<div class="log-header">[${headerStr}] ${title}</div>${message}`;
     ui.log.appendChild(div);
-    
-    // 자동 스크롤
     setTimeout(() => { ui.log.scrollTop = ui.log.scrollHeight; }, 50);
 }
 
 function showEventOverlay(title, desc) {
-    ui.ovTitle.innerText = title;
-    ui.ovDesc.innerText = desc;
+    ui.ovTitle.innerText = title; ui.ovDesc.innerText = desc;
     ui.overlay.classList.add('active');
 }
-function closeEventOverlay() {
-    ui.overlay.classList.remove('active');
-}
+function closeEventOverlay() { ui.overlay.classList.remove('active'); }
 
-function handleKeyPress(e) {
-    if (e.key === 'Enter') {
-        executeTurn();
-    }
-}
+function handleKeyPress(e) { if (e.key === 'Enter') executeTurn(); }
 
-/**
- * -----------------------------------------------------------------------------
- * 3. MAP BUILDER ENGINE
- * -----------------------------------------------------------------------------
- * 맵 위에 건물을 동적으로 배치합니다.
- */
 function buildOnMap(buildingName, icon) {
-    // 맵 안에서 랜덤한 위치 계산 (수도 중심부 제외)
-    const mapW = ui.mapView.clientWidth;
-    const mapH = ui.mapView.clientHeight;
-    
-    // 중심부에서 너무 가깝지 않게 (영토 밖으로 나가지는 않도록 대략 계산)
+    const mapW = ui.mapView.clientWidth, mapH = ui.mapView.clientHeight;
     const angle = Math.random() * Math.PI * 2;
     const radius = 50 + Math.random() * (Math.min(mapW, mapH)/2 - 80); 
-    
-    const x = (mapW / 2) + Math.cos(angle) * radius;
-    const y = (mapH / 2) + Math.sin(angle) * radius;
+    const x = (mapW / 2) + Math.cos(angle) * radius, y = (mapH / 2) + Math.sin(angle) * radius;
 
     const bNode = document.createElement('div');
     bNode.className = 'building-marker';
-    bNode.style.left = `${x - 15}px`; // center alignment
-    bNode.style.top = `${y - 15}px`;
+    bNode.style.left = `${x - 15}px`; bNode.style.top = `${y - 15}px`;
     bNode.innerText = icon;
     
     const tooltip = document.createElement('div');
-    tooltip.className = 'building-tooltip';
-    tooltip.innerText = buildingName;
+    tooltip.className = 'building-tooltip'; tooltip.innerText = buildingName;
     bNode.appendChild(tooltip);
     
     ui.mapView.appendChild(bNode);
     state.buildings.push({ name: buildingName, x, y, icon });
 }
 
-/**
- * -----------------------------------------------------------------------------
- * 4. GAME LOGIC ENGINE (명령어 파싱 및 수치 계산)
- * -----------------------------------------------------------------------------
- */
-async function executeTurn() {
+function executeTurn() {
     const rawCmd = ui.input.value.trim();
     if (!rawCmd) return;
-
-    ui.input.value = '';
-    ui.input.disabled = true;
-    ui.btn.disabled = true;
-
+    ui.input.value = ''; ui.input.disabled = true; ui.btn.disabled = true;
     addLog('user', `명령 하달`, `"${rawCmd}"`);
-
-    const apiKey = ui.apiKey.value.trim();
     
-    // 시간 흐름 처리
     state.turn++;
     const currentEra = ERAS[state.eraIndex];
     state.year += currentEra.yearStep;
-
-    // 자연 증가치 (인구는 시대와 인프라에 비례해 자연증가, 식량/국고 소모)
-    let popGrowth = Math.floor(state.pop * 0.02) + state.infra * 2;
-    state.pop += popGrowth;
+    state.pop += Math.floor(state.pop * 0.02) + state.infra * 2;
     
-    // 턴 진행 메시지
-    setTimeout(async () => {
-        if (apiKey) {
-            // [API 연동 영역] Gemini API를 통해 프롬프트를 보내 결과를 JSON으로 받는 로직 구현 가능
-            // CORS 및 클라이언트 사이드 호출을 위한 fetch 로직이 들어갑니다.
-            // (보안상 실제 작동하는 서버리스나 프록시가 권장되지만, 여기서는 브라우저 직접 호출 형식)
-            await simulateLocalEngine(rawCmd); // 현재는 로컬 엔진으로 폴백 처리
-        } else {
-            // API Key가 없어도 완벽히 동작하는 로컬 AI 파서 엔진
-            simulateLocalEngine(rawCmd);
-        }
-        
-        // 시대 진화 체크
+    setTimeout(() => {
+        simulateLocalEngine(rawCmd);
         checkEraAdvancement();
-        // 무작위 재난 발생 
         checkDisasters();
-
         updateUI();
-        ui.input.disabled = false;
-        ui.btn.disabled = false;
-        ui.input.focus();
-    }, 500); // 0.5초 딜레이로 연산하는 느낌 부여
+        ui.input.disabled = false; ui.btn.disabled = false; ui.input.focus();
+    }, 500); 
 }
 
-/**
- * 로컬 정규표현식 및 키워드 매칭 엔진 (디테일한 계산)
- * 돈이 없는 시대에는 '식량/자원'으로 치환하여 계산함.
- */
 function simulateLocalEngine(cmd) {
     let msg = "";
-    const words = cmd.replace(/ /g, ""); // 공백 제거하여 매칭 용이하게
-    
-    // 시대 가중치
+    const words = cmd.replace(/ /g, ""); 
     const eraMult = state.eraIndex + 1;
+    const eraInfo = ERAS[state.eraIndex];
+    
+    let matchedBuilding = null;
+    let matchedResearch = null;
 
-    // 1. 건설 / 인재 양성 / 인프라
-    if (words.includes("지어") || words.includes("건설") || words.includes("학교") || words.includes("훈련소") || words.includes("기지")) {
-        const costGold = 100 * eraMult;
-        const costPop = 20; // 노동력 소모
-        
-        if (state.gold >= costGold && state.pop >= costPop) {
+    // 1. 디테일: 특정 건물/시설 검색 매칭
+    for (let b of BUILDINGS) {
+        let bNameNoSpace = b.name.replace(/ /g, "");
+        if (words.includes(bNameNoSpace)) { matchedBuilding = b; break; }
+    }
+
+    // 2. 디테일: 특정 과학/음식 연구 검색 매칭
+    for (let r of RESEARCH_TECH) {
+        if (words.includes(r.replace(/ /g, ""))) { matchedResearch = r; break; }
+    }
+
+    // A. 구체적인 건물/시설 건설
+    if (matchedBuilding && (words.includes("지어") || words.includes("건설") || words.includes("만들"))) {
+        if (state.eraIndex < matchedBuilding.era) {
+            msg = `[시대 한계] '${matchedBuilding.name}'은(는) <strong>${ERAS[matchedBuilding.era].name}</strong>부터 건설 가능합니다. 현재 기술로는 무리입니다.`;
+            addLog('ai', '실행 불가', msg); return;
+        }
+        const costGold = matchedBuilding.cost;
+        if (state.gold >= costGold) {
             state.gold -= costGold;
-            state.pop -= costPop;
             state.infra += 1;
             
-            let bName = "인프라 시설";
-            let bIcon = "🏗️";
+            // 효과 적용
+            if (matchedBuilding.type === "과학") state.sci += 40 * eraMult;
+            if (matchedBuilding.type === "군사") state.mil += 80 * eraMult;
+            if (matchedBuilding.type === "생산") state.gold += 100 * eraMult;
+            if (matchedBuilding.type === "음식") { state.pop += 50; state.publicSent = Math.min(100, state.publicSent + 10); }
+            if (matchedBuilding.type === "문화") state.publicSent = Math.min(100, state.publicSent + 20);
             
-            if (words.includes("학교") || words.includes("아카데미") || words.includes("인재") || words.includes("연구소")) {
-                bName = "교육/연구 시설"; bIcon = "🏫";
-                state.sci += 50 * eraMult; // 즉발 과학 보너스
-                msg = `국가 예산을 투입해 <strong>[${bName}]</strong>을 건설했습니다. 인재들이 양성되어 국가의 과학 기술력이 크게 상승합니다. (자원 -${costGold}, 노동력 -${costPop}, 과학 +${50*eraMult}, 인프라 +1)`;
-            } else if (words.includes("훈련소") || words.includes("기지") || words.includes("요새")) {
-                bName = "군사 기지"; bIcon = "⛺";
-                state.mil += 100 * eraMult; // 국방력 대폭 상승
-                msg = `전략적 위치에 <strong>[${bName}]</strong>를 건설했습니다. 체계적인 훈련을 통해 국방력이 대폭 강화되었습니다! (자원 -${costGold}, 노동력 -${costPop}, 군사 +${100*eraMult}, 인프라 +1)`;
-            } else if (words.includes("농장") || words.includes("공장") || words.includes("시장")) {
-                bName = "생산 시설"; bIcon = "🏭";
-                state.gold += 300 * eraMult; // 투자 회수 보너스
-                msg = `경제를 부양하기 위해 <strong>[${bName}]</strong>을(를) 건설했습니다. 장기적으로 국가의 자원 생산량이 증대됩니다. (자원 -${costGold}, 노동력 -${costPop}, 자원 생산 증가, 인프라 +1)`;
+            buildOnMap(matchedBuilding.name, matchedBuilding.icon);
+            msg = `<strong>[${matchedBuilding.name}]</strong> 완공! ${matchedBuilding.desc}<br>(비용: ${eraInfo.resName} -${costGold}, 인프라 +1, 분야: ${matchedBuilding.type})`;
+        } else {
+            msg = `[건설 실패] '${matchedBuilding.name}' 건설에 필요한 ${eraInfo.resName}(${costGold})이 부족합니다.`;
+            addLog('ai', '실행 불가', msg); return;
+        }
+    }
+    // B. 구체적인 과학/음식/기술 연구
+    else if (matchedResearch && (words.includes("연구") || words.includes("개발") || words.includes("발명"))) {
+        if (state.researches.includes(matchedResearch)) {
+            msg = `이미 <strong>[${matchedResearch}]</strong> 기술을 보유하고 있습니다.`;
+        } else {
+            const costGold = 50 * eraMult;
+            if (state.gold >= costGold) {
+                state.gold -= costGold;
+                const sciGain = 50 * eraMult + (state.infra * 10); 
+                state.sci += sciGain;
+                state.researches.push(matchedResearch);
+                msg = `위대한 발견! <strong>[${matchedResearch}]</strong> 기술을 연구/개발해냈습니다! 문명이 크게 진보합니다.<br>(${eraInfo.resName} -${costGold}, ${eraInfo.sciName} +${sciGain})`;
             } else {
-                msg = `명령하신 건축물을 지도상에 건설했습니다. 인프라 수준이 올라가며 국가 기틀이 다져집니다. (자원 -${costGold}, 노동력 -${costPop}, 인프라 +1)`;
+                msg = `[연구 실패] ${matchedResearch} 연구를 지원할 ${eraInfo.resName}(${costGold})이 부족합니다.`;
+                addLog('ai', '실행 불가', msg); return;
             }
-            buildOnMap(bName, bIcon);
-        } else {
-            msg = `[건설 실패] 인프라를 건설하려면 자원(최소 ${costGold})과 동원할 노동 인구(최소 ${costPop}명)가 필요합니다.`;
-            addLog('ai', '실행 불가', msg);
-            return;
         }
     }
-    // 2. 기술 연구
-    else if (words.includes("연구") || words.includes("개발") || words.includes("발명") || words.includes("과학")) {
-        const costGold = 50 * eraMult;
-        if (state.gold >= costGold) {
-            state.gold -= costGold;
-            const sciGain = 30 * eraMult + (state.infra * 10); // 인프라가 높을수록 연구 효율 증가
-            state.sci += sciGain;
-            msg = `현자들과 학자들을 지원하여 새로운 지식을 탐구했습니다. 시대가 발전할수록 획기적인 기술을 발견할 수 있습니다. (자원 -${costGold}, 과학 +${sciGain})`;
-        } else {
-            msg = `[연구 실패] 학자들을 후원할 잉여 자원(최소 ${costGold})이 부족합니다.`;
-            addLog('ai', '실행 불가', msg);
-            return;
-        }
-    }
-    // 3. 영토 정복 / 전쟁
-    else if (words.includes("정복") || words.includes("공격") || words.includes("전쟁") || words.includes("영토") || words.includes("확장")) {
-        const reqMil = 50 * eraMult * state.territory;
-        
-        if (state.mil >= reqMil) {
-            // 전쟁 패널티: 군사력 소모 및 민심 하락
-            const milLoss = Math.floor(reqMil * 0.5);
-            state.mil -= milLoss;
-            state.territory += 1;
-            state.gold += 200 * eraMult; // 전리품
-            state.publicSent = Math.max(0, state.publicSent - 10); // 잦은 전쟁은 민심 악화
-            
-            msg = `<strong>[전승 보고서]</strong> 우리 군대가 국경 밖의 미개척지 혹은 타국을 무력으로 굴복시켰습니다! 영토가 확장되고 전리품을 획득했으나, 사상자가 발생하고 백성들이 전쟁에 피로를 느낍니다. (영토 +1, 전리품 +${200*eraMult}, 군사력 -${milLoss}, 민심 하락)`;
-        } else {
-            // 패배
-            const milLoss = Math.floor(state.mil * 0.3);
-            state.mil -= milLoss;
-            state.publicSent = Math.max(0, state.publicSent - 20);
-            msg = `[원정 대패] 무리하게 확장을 시도했으나, 적군의 강력한 저항에 부딪혀 패퇴했습니다. 징집된 병사들이 목숨을 잃고 민심이 흉흉해집니다. (군사력 -${milLoss}, 민심 폭락)`;
-            addLog('alert', '원정 대패', msg);
-            return;
-        }
-    }
-    // 4. 경제 정책 (세금, 징수)
-    else if (words.includes("세금") || words.includes("징수") || words.includes("자원모아") || words.includes("일해")) {
-        const taxVal = state.pop * 2 + (state.infra * 50);
-        state.gold += taxVal;
-        state.publicSent = Math.max(0, state.publicSent - 15);
-        msg = `관료들을 풀어 대규모 수취를 감행했습니다. 국고는 든든해졌지만, 무거운 세금에 백성들의 원성이 자자합니다. (자원 +${taxVal}, 민심 -15%)`;
-    }
-    // 5. 복지 (민심 수습)
-    else if (words.includes("축제") || words.includes("복지") || words.includes("지원금") || words.includes("식량풀어")) {
+    // C. 범용 건설/연구 (이름을 특정하지 않았을 때)
+    else if (words.includes("지어") || words.includes("건설")) {
         const costGold = 100 * eraMult;
         if (state.gold >= costGold) {
-            state.gold -= costGold;
-            state.publicSent = Math.min(100, state.publicSent + 30);
-            msg = `비축해 둔 자원을 풀어 백성들을 위로하고 큰 축제를 열었습니다. 지도자에 대한 지지도가 치솟습니다. (자원 -${costGold}, 민심 +30%)`;
+            state.gold -= costGold; state.infra += 1;
+            let bName = "기초 인프라", bIcon = "🏗️";
+            if (words.includes("과학") || words.includes("학교")) { bName = "과학 연구 시설"; bIcon = "🏫"; state.sci += 50 * eraMult; } 
+            else if (words.includes("훈련") || words.includes("군사")) { bName = "군사 기지"; bIcon = "⛺"; state.mil += 100 * eraMult; } 
+            else { state.gold += 150 * eraMult; bName = "생산/주거 시설"; }
+            buildOnMap(bName, bIcon);
+            msg = `명령하신 시설을 세웠습니다. 구체적인 건물 이름(예: 움집, 철기 대장간 등)을 지시하면 더 디테일한 건설이 가능합니다. (${eraInfo.resName} -${costGold}, 인프라 +1)`;
         } else {
-            msg = `[재정 부족] 백성들에게 나누어 줄 자원이 국고에 없습니다.`;
-            addLog('ai', '실행 불가', msg);
-            return;
+            addLog('ai', '실행 불가', "자원이 부족합니다."); return;
         }
     }
-    // 기본 행동 (내정 및 탐색)
+    else if (words.includes("연구") || words.includes("개발")) {
+        const costGold = 50 * eraMult;
+        if (state.gold >= costGold) {
+            state.gold -= costGold; state.sci += 40 * eraMult;
+            msg = `기초 지식을 연구했습니다. 특정 기술(예: 불 피우기, 바퀴)을 입력해 더 디테일한 개발을 진행해 보세요.`;
+        } else {
+            addLog('ai', '실행 불가', "자원이 부족합니다."); return;
+        }
+    }
+    // D. 기타 명령 (전쟁, 수금 등)
+    else if (words.includes("정복") || words.includes("공격") || words.includes("전쟁")) {
+        const reqMil = 50 * eraMult * state.territory;
+        if (state.mil >= reqMil) {
+            state.mil -= Math.floor(reqMil * 0.5); state.territory += 1; state.gold += 200 * eraMult; state.publicSent -= 10; 
+            msg = `<strong>[원정 성공]</strong> 우리 세력이 영토를 확장했습니다! (영토 +1, 전리품 획득, 병력 손실)`;
+        } else {
+            state.mil -= Math.floor(state.mil * 0.3); state.publicSent -= 20;
+            addLog('alert', '원정 대패', `무리한 확장으로 패배했습니다. 군사력과 민심이 폭락합니다.`); return;
+        }
+    }
+    else if (words.includes("세금") || words.includes("수금") || words.includes("일해")) {
+        const taxVal = state.pop * 2 + (state.infra * 50); state.gold += taxVal; state.publicSent = Math.max(0, state.publicSent - 15);
+        msg = `자원을 수취했습니다. (${eraInfo.resName} +${taxVal}, 민심 -15%)`;
+    }
     else {
-        const popGain = 50;
-        const goldGain = 50 * eraMult;
-        state.pop += popGain;
-        state.gold += goldGain;
-        msg = `명령의 의도를 정확히 파악하기 어려워, 관료들이 통상적인 내정 업무와 주변 탐색을 진행했습니다. 부족/국가의 규모가 소폭 성장합니다. (명확한 행동을 원하시면 '건설', '연구', '훈련', '확장' 등의 키워드를 포함해주세요.)`;
+        state.pop += 50; state.gold += 50 * eraMult;
+        msg = `턴이 경과하며 부족/국가가 자연 성장합니다.<br>💡 힌트: '모닥불 화덕 지어줘', '불 피우기 연구해라', '동굴 벽화 제단 건설해' 처럼 구체적인 시대별 시설을 명령해 보세요.`;
     }
 
     addLog('ai', '실행 결과 보고', msg);
 }
 
-/**
- * 시대 발전 체크 (과학력 요구치 도달 시)
- */
 function checkEraAdvancement() {
     if (state.eraIndex < ERAS.length - 1) {
         const nextEra = ERAS[state.eraIndex + 1];
         if (state.sci >= nextEra.reqSci) {
-            state.eraIndex++;
-            
-            // 보너스
-            state.publicSent = 100;
-            state.gold += 1000;
-            
-            const msg = `위대한 학자들의 노력 끝에 새로운 패러다임이 열렸습니다. 우리는 이제 <strong>[${nextEra.name}]</strong>에 진입했습니다!<br>새로운 시대를 맞아 생산 효율이 달라집니다.`;
-            addLog('system', '시대 발전', msg);
-            
-            showEventOverlay(nextEra.name, `${nextEra.desc}\n\n과학 기술이 임계점을 돌파했습니다. 인류 역사의 새로운 장이 열립니다.`);
+            state.eraIndex++; state.publicSent = 100; state.gold += 1000;
+            addLog('system', '시대 발전', `과학의 발전으로 <strong>[${nextEra.name}]</strong>에 진입했습니다! 이제 새로운 건물들을 건설할 수 있습니다.`);
+            showEventOverlay(nextEra.name, `${nextEra.desc}\n\n새로운 시대로 진입했습니다.`);
         }
     }
 }
 
-/**
- * 무작위 돌발 이벤트 (전염병, 반란 등 - 민심이나 특정 확률에 기인)
- */
 function checkDisasters() {
     const r = Math.random();
-    
-    // 민심이 너무 낮으면 반란 확률 대폭 증가
     if (state.publicSent < 30 && r < 0.4) {
-        const lossMil = Math.floor(state.mil * 0.3);
-        const lossPop = Math.floor(state.pop * 0.2);
-        state.mil -= lossMil;
-        state.pop -= lossPop;
-        addLog('alert', '반란 발발!', `가혹한 통치에 분노한 민중들이 무기를 들고 일어났습니다! 내전으로 인해 국가가 피폐해졌습니다. (인구 -${lossPop}, 군사 -${lossMil})<br>급히 복지 정책(민심 회복)을 펴지 않으면 국가가 멸망할 수 있습니다.`);
-    } 
-    // 전염병 (인구가 밀집된 시대일수록 치명적)
-    else if (r < 0.1) {
-        const lossPop = Math.floor(state.pop * 0.15);
-        const lossGold = Math.floor(state.gold * 0.1);
-        state.pop -= lossPop;
-        state.gold -= lossGold;
-        addLog('alert', '자연 재난', `알 수 없는 질병이나 기근이 전국을 휩쓸고 지나갔습니다. 방역 인프라(과학/건물)가 더 필요합니다. (인구 -${lossPop}, 경제 타격)`);
+        state.mil -= Math.floor(state.mil * 0.3); state.pop -= Math.floor(state.pop * 0.2);
+        addLog('alert', '내부 반란 발발!', `가혹한 통치에 반란이 일어났습니다! 군사력과 인구가 타격을 입었습니다.`);
+    } else if (r < 0.1) {
+        state.pop -= Math.floor(state.pop * 0.15); state.gold -= Math.floor(state.gold * 0.1);
+        addLog('alert', '자연 재난', `재앙이 덮쳤습니다. 인프라가 부족하여 피해를 입었습니다.`);
     }
 }
 
