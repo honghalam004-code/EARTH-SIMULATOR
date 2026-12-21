@@ -1,796 +1,2569 @@
-with open("index.html", "w", encoding="utf-8") as f:
-    f.write("""<!DOCTYPE html>
+import shutil
+print("node:", shutil.which("node"))
+
+part1 = '''<!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EARTH-SIMULATOR: 문명 개척 시뮬레이션</title>
-    <style>
-        /* CSS 스타일: 다크 모드 기반의 사이버펑크 틱한 UI */
-        :root {
-            --bg-dark: #0a0a0c;
-            --panel-bg: #131318;
-            --border-color: #2a2a35;
-            --text-main: #e2e8f0;
-            --text-muted: #94a3b8;
-            --accent-blue: #3b82f6;
-            --accent-hover: #2563eb;
-            --alert-red: #ef4444;
-            --success-green: #10b981;
-            --era-color: #f59e0b;
-        }
-        
-        body {
-            margin: 0;
-            padding: 0;
-            background-color: var(--bg-dark);
-            color: var(--text-main);
-            font-family: 'Pretendard', 'Malgun Gothic', sans-serif;
-            display: flex;
-            height: 100vh;
-            overflow: hidden;
-            font-size: 14px;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EARTH-SIMULATOR PRO — 2D 문명 전략 시뮬레이션</title>
+<style>
+:root {
+  --bg-void: #070b12;
+  --bg-panel: rgba(13, 19, 31, 0.94);
+  --bg-panel-solid: #0f1726;
+  --bg-card: rgba(23, 33, 52, 0.88);
+  --bg-card-hover: rgba(33, 47, 74, 0.96);
+  --bg-input: #0a101d;
+  --border-subtle: rgba(148, 163, 184, 0.16);
+  --border-strong: rgba(148, 163, 184, 0.34);
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent: #38bdf8;
+  --accent-strong: #0284c7;
+  --accent-glow: rgba(56, 189, 248, 0.35);
+  --gold: #fbbf24;
+  --emerald: #34d399;
+  --rose: #fb7185;
+  --amber: #f59e0b;
+  --violet: #a78bfa;
+  --cyan: #22d3ee;
+  --danger: #ef4444;
+  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.65);
+  --shadow-md: 0 10px 24px rgba(0, 0, 0, 0.45);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --font-main: 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'D2Coding', 'Consolas', monospace;
+}
 
-        /* 레이아웃 분할 */
-        #game-container {
-            display: flex;
-            width: 100%;
-            height: 100%;
-        }
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
 
-        /* 왼쪽 패널: 메인 뷰어 (지도 및 시각화) */
-        #left-panel {
-            flex: 2;
-            display: flex;
-            flex-direction: column;
-            border-right: 1px solid var(--border-color);
-            position: relative;
-        }
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-void);
+  color: var(--text-primary);
+  font-family: var(--font-main);
+  font-size: 13px;
+  line-height: 1.45;
+}
 
-        /* 맵 헤더 */
-        .map-header {
-            background: var(--panel-bg);
-            padding: 15px 20px;
-            border-bottom: 1px solid var(--border-color);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
+input, textarea, select {
+  user-select: text;
+  font-family: var(--font-main);
+}
 
-        .map-header h1 {
-            margin: 0;
-            font-size: 1.2rem;
-            color: var(--accent-blue);
-            letter-spacing: 1px;
-        }
+button {
+  font-family: var(--font-main);
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: inherit;
+  transition: all 0.16s ease;
+}
 
-        /* 지도 영역 (CSS Grid로 간단한 육각형/그리드 느낌 표현) */
-        #map-view {
-            flex: 1;
-            background-color: #050505;
-            background-image: 
-                linear-gradient(rgba(42, 42, 53, 0.3) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(42, 42, 53, 0.3) 1px, transparent 1px);
-            background-size: 40px 40px;
-            position: relative;
-            overflow: hidden;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
+button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
 
-        /* 내 국가 (수도) 마커 */
-        .capital-marker {
-            width: 60px;
-            height: 60px;
-            background: rgba(59, 130, 246, 0.2);
-            border: 2px solid var(--accent-blue);
-            border-radius: 50%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            position: absolute;
-            transition: all 0.5s ease;
-            box-shadow: 0 0 20px rgba(59, 130, 246, 0.5);
-            z-index: 10;
-        }
-        
-        .capital-marker::after {
-            content: '👑';
-            font-size: 24px;
-        }
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
 
-        /* 건설된 시설/조형물 마커 클래스 */
-        .building-marker {
-            width: 30px;
-            height: 30px;
-            background: rgba(16, 185, 129, 0.2);
-            border: 1px solid var(--success-green);
-            border-radius: 4px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            position: absolute;
-            font-size: 16px;
-            transition: all 0.3s ease;
-        }
+::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.4);
+}
 
-        .building-marker:hover {
-            transform: scale(1.2);
-            z-index: 20;
-            background: rgba(16, 185, 129, 0.5);
-            cursor: pointer;
-        }
-        
-        .building-tooltip {
-            position: absolute;
-            bottom: 100%;
-            left: 50%;
-            transform: translateX(-50%);
-            background: rgba(0,0,0,0.8);
-            color: #fff;
-            padding: 5px 10px;
-            border-radius: 4px;
-            font-size: 12px;
-            white-space: nowrap;
-            pointer-events: none;
-            opacity: 0;
-            transition: opacity 0.2s;
-        }
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.45);
+  border-radius: 999px;
+}
 
-        .building-marker:hover .building-tooltip {
-            opacity: 1;
-        }
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.7);
+}
 
-        /* 오른쪽 패널: 대시보드 및 컨트롤 */
-        #right-panel {
-            flex: 1;
-            min-width: 450px;
-            max-width: 600px;
-            background-color: var(--panel-bg);
-            display: flex;
-            flex-direction: column;
-        }
+/* ==================== APP SHELL ==================== */
+#app {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
 
-        /* 시대 및 상태 정보 박스 */
-        .status-container {
-            padding: 20px;
-            border-bottom: 1px solid var(--border-color);
-        }
+/* ==================== TOP HUD BAR ==================== */
+#top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  height: 58px;
+  padding: 0 14px;
+  background: linear-gradient(180deg, rgba(16, 24, 39, 0.98), rgba(10, 15, 26, 0.95));
+  border-bottom: 1px solid var(--border-subtle);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+  z-index: 30;
+  flex-shrink: 0;
+}
 
-        .era-header {
-            text-align: center;
-            margin-bottom: 20px;
-            padding-bottom: 15px;
-            border-bottom: 1px dashed var(--border-color);
-        }
+.brand-block {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 190px;
+}
 
-        .era-header h2 {
-            margin: 0 0 5px 0;
-            color: var(--era-color);
-            font-size: 1.5rem;
-        }
+.brand-emblem {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, var(--accent-strong), var(--violet));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  box-shadow: 0 0 16px var(--accent-glow);
+}
 
-        .era-header p {
-            margin: 0;
-            color: var(--text-muted);
-            font-size: 1.1rem;
-        }
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
 
-        /* 자원 그리드 */
-        .resource-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 15px;
-        }
+.brand-title {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 
-        .resource-card {
-            background: rgba(0, 0, 0, 0.3);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 15px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            transition: transform 0.2s;
-        }
-        
-        .resource-card:hover {
-            transform: translateY(-2px);
-            border-color: #4a4a5a;
-        }
+.era-pill {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  color: var(--gold);
+  letter-spacing: 0.2px;
+}
 
-        .res-icon { font-size: 24px; margin-bottom: 5px; }
-        .res-name { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 5px; }
-        .res-value { font-size: 1.3rem; font-weight: bold; color: #fff; }
-        
-        /* 세부 지표 (인프라, 민심 등) */
-        .sub-stats {
-            margin-top: 15px;
-            display: flex;
-            justify-content: space-around;
-            background: rgba(0,0,0,0.2);
-            padding: 10px;
-            border-radius: 6px;
-            font-size: 0.9rem;
-        }
+.brand-sub {
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+}
 
-        /* 로그/이벤트 터미널 */
-        #log-container {
-            flex: 1;
-            padding: 20px;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            background: #0d0d12;
-            border-bottom: 1px solid var(--border-color);
-        }
+/* Resource Strip */
+#resource-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  justify-content: center;
+  overflow-x: auto;
+  padding: 4px 0;
+}
 
-        /* 스크롤바 커스텀 */
-        #log-container::-webkit-scrollbar { width: 8px; }
-        #log-container::-webkit-scrollbar-track { background: var(--bg-dark); }
-        #log-container::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+.res-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  white-space: nowrap;
+  position: relative;
+}
 
-        .log-entry {
-            padding: 12px 15px;
-            border-radius: 6px;
-            line-height: 1.5;
-            animation: fadeIn 0.3s ease-out;
-            font-size: 0.95rem;
-            word-break: keep-all;
-        }
+.res-chip:hover {
+  border-color: var(--border-strong);
+  background: rgba(30, 41, 59, 0.85);
+}
 
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
+.res-chip .ico {
+  font-size: 14px;
+  line-height: 1;
+}
 
-        .log-system { background: rgba(255, 255, 255, 0.03); border-left: 3px solid #666; color: var(--text-muted); }
-        .log-user { background: rgba(59, 130, 246, 0.1); border-left: 3px solid var(--accent-blue); }
-        .log-ai { background: rgba(16, 185, 129, 0.1); border-left: 3px solid var(--success-green); }
-        .log-alert { background: rgba(239, 68, 68, 0.1); border-left: 3px solid var(--alert-red); color: #fca5a5; }
-        
-        .log-header { font-weight: bold; margin-bottom: 5px; font-size: 0.85rem; opacity: 0.8; }
+.res-chip .meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
 
-        /* 입력 폼 컨트롤 */
-        .control-panel {
-            padding: 20px;
-            background: var(--panel-bg);
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
+.res-chip .val {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--text-primary);
+}
 
-        .input-group {
-            display: flex;
-            gap: 10px;
-        }
+.res-chip .delta {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--emerald);
+}
 
-        #cmd-input {
-            flex: 1;
-            padding: 14px;
-            background: var(--bg-dark);
-            border: 1px solid #333;
-            border-radius: 6px;
-            color: #fff;
-            font-size: 1rem;
-            transition: border-color 0.2s;
-        }
+.res-chip .delta.neg {
+  color: var(--rose);
+}
 
-        #cmd-input:focus {
-            outline: none;
-            border-color: var(--accent-blue);
-        }
+.res-chip .delta.zero {
+  color: var(--text-muted);
+}
 
-        #cmd-input:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
+/* Speed & Turn Controls */
+.top-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
 
-        button.execute-btn {
-            padding: 0 25px;
-            background: var(--accent-blue);
-            color: white;
-            border: none;
-            border-radius: 6px;
-            font-size: 1rem;
-            font-weight: bold;
-            cursor: pointer;
-            transition: background 0.2s;
-            white-space: nowrap;
-        }
+.speed-group {
+  display: flex;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  overflow: hidden;
+}
 
-        button.execute-btn:hover { background: var(--accent-hover); }
-        button.execute-btn:disabled { background: #333; cursor: not-allowed; color: #666; }
-        
-        .help-text {
-            font-size: 0.8rem;
-            color: #666;
-            text-align: center;
-            margin-top: 5px;
-        }
-        
-        /* 팝업 오버레이 (연구, 건설 완료 등 강조 효과) */
-        #event-overlay {
-            position: absolute;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0,0,0,0.85);
-            z-index: 100;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.3s;
-        }
-        
-        #event-overlay.active {
-            opacity: 1;
-            pointer-events: all;
-        }
-        
-        #event-title {
-            font-size: 2.5rem;
-            color: var(--era-color);
-            margin-bottom: 10px;
-            text-shadow: 0 0 20px rgba(245, 158, 11, 0.5);
-        }
-        
-        #event-desc {
-            font-size: 1.2rem;
-            max-width: 60%;
-            text-align: center;
-            line-height: 1.6;
-        }
-        
-        #event-close {
-            margin-top: 30px;
-            padding: 10px 30px;
-            background: transparent;
-            border: 2px solid var(--text-main);
-            color: var(--text-main);
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 1rem;
-        }
-        #event-close:hover { background: rgba(255,255,255,0.1); }
-    </style>
+.speed-btn {
+  padding: 6px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.speed-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+}
+
+.speed-btn.active {
+  background: rgba(56, 189, 248, 0.24);
+  color: var(--accent);
+}
+
+.btn-primary-turn {
+  padding: 8px 15px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  color: #fff;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.3px;
+  box-shadow: 0 4px 14px rgba(14, 165, 233, 0.4);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.btn-primary-turn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(14, 165, 233, 0.55);
+}
+
+.btn-primary-turn:active {
+  transform: translateY(0);
+}
+
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: rgba(30, 41, 59, 0.72);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+}
+
+.icon-btn:hover {
+  background: rgba(51, 65, 85, 0.92);
+  border-color: var(--border-strong);
+}
+
+/* ==================== NAV RIBBON ==================== */
+#nav-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 14px;
+  background: rgba(11, 17, 29, 0.95);
+  border-bottom: 1px solid var(--border-subtle);
+  z-index: 25;
+  flex-shrink: 0;
+  gap: 10px;
+}
+
+.nav-tabs {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+
+.nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 7px;
+  background: rgba(30, 41, 59, 0.52);
+  border: 1px solid transparent;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  position: relative;
+}
+
+.nav-btn:hover {
+  background: rgba(51, 65, 85, 0.75);
+  color: var(--text-primary);
+  border-color: var(--border-subtle);
+}
+
+.nav-btn .badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--rose);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.research-bar-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  min-width: 240px;
+  cursor: pointer;
+}
+
+.research-bar-inline:hover {
+  border-color: var(--accent);
+}
+
+.research-progress-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(100, 116, 139, 0.28);
+  overflow: hidden;
+  min-width: 70px;
+}
+
+.research-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--violet));
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.research-inline-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-primary);
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.research-inline-pct {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--accent);
+}
+
+/* ==================== MAIN WORKSPACE ==================== */
+#workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+#map-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  background: radial-gradient(circle at center, #0d2138 0%, #050b14 100%);
+  overflow: hidden;
+}
+
+#world-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+#world-canvas.dragging {
+  cursor: grabbing;
+}
+
+/* Weather & Map Top Overlay */
+#map-status-bar {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 10;
+  flex-wrap: wrap;
+}
+
+.map-chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(9, 14, 24, 0.8);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border-subtle);
+  font-size: 11px;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Layer Toggles */
+#map-layer-bar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  gap: 5px;
+  z-index: 10;
+}
+
+.layer-btn {
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: rgba(9, 14, 24, 0.82);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border-subtle);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.layer-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.layer-btn.active {
+  background: rgba(56, 189, 248, 0.24);
+  border-color: rgba(56, 189, 248, 0.55);
+  color: var(--accent);
+}
+
+/* Minimap */
+#minimap-box {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 210px;
+  background: rgba(8, 13, 22, 0.9);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 6px;
+  box-shadow: var(--shadow-md);
+  z-index: 12;
+}
+
+#minimap-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10px;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+  font-family: var(--font-mono);
+}
+
+#minimap-canvas {
+  display: block;
+  width: 196px;
+  height: 124px;
+  border-radius: 6px;
+  background: #061322;
+  cursor: crosshair;
+}
+
+/* Tile Inspector */
+#tile-inspector {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  width: 300px;
+  background: rgba(11, 17, 29, 0.92);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 12px;
+  box-shadow: var(--shadow-lg);
+  z-index: 12;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+#tile-inspector.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(10px);
+}
+
+.ti-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.ti-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  font-size: 13.5px;
+}
+
+.ti-coords {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.ti-owner {
+  font-size: 10.5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  display: inline-block;
+}
+
+.ti-yields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.yield-pill {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid var(--border-subtle);
+  font-size: 11px;
+  font-family: var(--font-mono);
+}
+
+.ti-detail-row {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.ti-detail-row strong {
+  color: var(--text-primary);
+}
+
+.ti-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+  margin-top: 9px;
+}
+
+.ti-btn {
+  padding: 6px 8px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: var(--accent);
+}
+
+.ti-btn:hover:not(:disabled) {
+  background: rgba(56, 189, 248, 0.28);
+  color: #fff;
+}
+
+.ti-btn.warn {
+  background: rgba(244, 63, 94, 0.16);
+  border-color: rgba(244, 63, 94, 0.45);
+  color: var(--rose);
+}
+
+.ti-btn.warn:hover:not(:disabled) {
+  background: rgba(244, 63, 94, 0.32);
+  color: #fff;
+}
+
+.ti-btn.gold {
+  background: rgba(251, 191, 36, 0.14);
+  border-color: rgba(251, 191, 36, 0.45);
+  color: var(--gold);
+}
+
+/* ==================== RIGHT COMMAND DRAWER ==================== */
+#side-panel {
+  width: 350px;
+  min-width: 310px;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel);
+  border-left: 1px solid var(--border-subtle);
+  z-index: 20;
+  flex-shrink: 0;
+}
+
+#side-stats-summary {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: rgba(10, 15, 26, 0.72);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.mini-stat {
+  background: rgba(23, 33, 52, 0.68);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 6px 8px;
+  text-align: center;
+}
+
+.mini-stat .k {
+  font-size: 9.5px;
+  color: var(--text-muted);
+}
+
+.mini-stat .v {
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: 12.5px;
+  color: var(--text-primary);
+  margin-top: 2px;
+}
+
+.log-filter-bar {
+  display: flex;
+  gap: 4px;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  overflow-x: auto;
+}
+
+.filter-pill {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: rgba(30, 41, 59, 0.55);
+  white-space: nowrap;
+}
+
+.filter-pill.active {
+  background: rgba(56, 189, 248, 0.22);
+  color: var(--accent);
+}
+
+#log-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  background: rgba(7, 11, 18, 0.6);
+}
+
+.log-item {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border-left: 3px solid var(--text-muted);
+  background: rgba(23, 33, 52, 0.62);
+  font-size: 11.8px;
+  line-height: 1.48;
+  animation: slideIn 0.2s ease-out;
+  word-break: keep-all;
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.log-item.system { border-left-color: var(--accent); }
+.log-item.build { border-left-color: var(--emerald); background: rgba(16, 185, 129, 0.08); }
+.log-item.research { border-left-color: var(--violet); background: rgba(139, 92, 246, 0.09); }
+.log-item.military { border-left-color: var(--rose); background: rgba(244, 63, 94, 0.09); }
+.log-item.diplomacy { border-left-color: var(--gold); background: rgba(251, 191, 36, 0.08); }
+.log-item.event { border-left-color: var(--amber); background: rgba(245, 158, 11, 0.09); }
+.log-item.user { border-left-color: #60a5fa; background: rgba(59, 130, 246, 0.12); }
+
+.log-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+  font-family: var(--font-mono);
+}
+
+.quick-actions-row {
+  padding: 7px 10px;
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--border-subtle);
+  background: rgba(12, 18, 30, 0.85);
+}
+
+.qa-chip {
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  background: rgba(30, 41, 59, 0.78);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.qa-chip:hover {
+  color: var(--text-primary);
+  border-color: var(--accent);
+  background: rgba(56, 189, 248, 0.15);
+}
+
+#cmd-area {
+  padding: 10px;
+  background: var(--bg-panel-solid);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cmd-row {
+  display: flex;
+  gap: 6px;
+}
+
+#cmd-input {
+  flex: 1;
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 12px;
+  outline: none;
+}
+
+#cmd-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.18);
+}
+
+#cmd-submit {
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--accent-strong);
+  color: #fff;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+#cmd-submit:hover {
+  background: #0369a1;
+}
+
+.cmd-hint {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+/* ==================== TOASTS & BANNER ==================== */
+#toast-container {
+  position: fixed;
+  top: 104px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 90;
+  pointer-events: none;
+}
+
+.toast {
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid var(--accent);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 700;
+  animation: toastPop 0.28s ease;
+}
+
+.toast.gold { border-color: var(--gold); color: var(--gold); }
+.toast.danger { border-color: var(--rose); color: var(--rose); }
+.toast.success { border-color: var(--emerald); color: var(--emerald); }
+
+@keyframes toastPop {
+  from { opacity: 0; transform: translateY(-10px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+#era-banner {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(3, 7, 15, 0.84);
+  backdrop-filter: blur(8px);
+  z-index: 120;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  text-align: center;
+  padding: 20px;
+}
+
+#era-banner.open {
+  opacity: 1;
+  pointer-events: all;
+}
+
+#era-banner .tag {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--gold);
+  letter-spacing: 3px;
+  margin-bottom: 10px;
+}
+
+#era-banner h2 {
+  font-size: 42px;
+  font-weight: 900;
+  background: linear-gradient(135deg, #fde68a, #f59e0b);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 12px;
+}
+
+#era-banner p {
+  max-width: 560px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.65;
+  margin-bottom: 24px;
+}
+
+/* ==================== MODALS ==================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 8, 16, 0.78);
+  backdrop-filter: blur(6px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 18px;
+}
+
+.modal-backdrop.open {
+  display: flex;
+}
+
+.modal-box {
+  width: min(980px, 95vw);
+  max-height: 86vh;
+  background: var(--bg-panel-solid);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modal-box.narrow {
+  width: min(560px, 95vw);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: rgba(15, 23, 42, 0.9);
+}
+
+.modal-header h3 {
+  font-size: 16px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.modal-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  background: rgba(30, 41, 59, 0.8);
+  font-size: 15px;
+  color: var(--text-secondary);
+}
+
+.modal-close:hover {
+  color: #fff;
+  background: rgba(244, 63, 94, 0.3);
+}
+
+.modal-tabs {
+  display: flex;
+  gap: 5px;
+  padding: 10px 18px 0;
+  border-bottom: 1px solid var(--border-subtle);
+  overflow-x: auto;
+}
+
+.tab-btn {
+  padding: 7px 13px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+
+.tab-btn.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.modal-body {
+  padding: 16px 18px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  gap: 10px;
+}
+
+.item-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+}
+
+.item-card:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-card-hover);
+}
+
+.item-card.locked {
+  opacity: 0.52;
+}
+
+.item-card.done {
+  border-color: rgba(52, 211, 153, 0.45);
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.item-card.active-card {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+}
+
+.item-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.item-name {
+  font-size: 13px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.item-tag {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--text-secondary);
+  font-weight: 700;
+}
+
+.item-desc {
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.item-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 10.5px;
+  font-family: var(--font-mono);
+}
+
+.stat-badge {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(15, 23, 42, 0.72);
+  color: var(--text-primary);
+}
+
+.stat-badge.pos { color: var(--emerald); }
+.stat-badge.neg { color: var(--rose); }
+.stat-badge.gold { color: var(--gold); }
+.stat-badge.sci { color: var(--accent); }
+
+.item-btn {
+  margin-top: auto;
+  padding: 7px 10px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: rgba(14, 165, 233, 0.22);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: var(--accent);
+}
+
+.item-btn:hover:not(:disabled) {
+  background: var(--accent-strong);
+  color: #fff;
+}
+
+.item-btn.success {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: var(--emerald);
+}
+
+.item-btn.danger {
+  background: rgba(244, 63, 94, 0.2);
+  border-color: rgba(244, 63, 94, 0.45);
+  color: var(--rose);
+}
+
+.item-btn.danger:hover:not(:disabled) {
+  background: #e11d48;
+  color: #fff;
+}
+
+/* Tech Era Columns */
+.tech-era-row {
+  margin-bottom: 16px;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid var(--border-subtle);
+}
+
+.tech-era-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--gold);
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+}
+
+/* Diplomacy Card */
+.diplo-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.diplo-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.diplo-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.diplo-swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+}
+
+.diplo-meter-track {
+  width: 100%;
+  height: 7px;
+  background: rgba(100, 116, 139, 0.25);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.diplo-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.diplo-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Ledger Chart */
+#chart-canvas {
+  width: 100%;
+  height: 270px;
+  background: rgba(7, 11, 18, 0.85);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  display: block;
+  margin-bottom: 14px;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.legend-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(30, 41, 59, 0.8);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-chip .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.legend-chip.off {
+  opacity: 0.38;
+}
+
+/* Event Choice Buttons */
+.event-choice-btn {
+  width: 100%;
+  text-align: left;
+  padding: 11px 14px;
+  border-radius: 9px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  margin-bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.event-choice-btn:hover {
+  border-color: var(--accent);
+  background: rgba(56, 189, 248, 0.12);
+}
+
+.event-choice-btn .ec-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.event-choice-btn .ec-effect {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+/* Welcome Form */
+.form-group {
+  margin-bottom: 12px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.form-control {
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 12.5px;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.save-slot {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.save-slot-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+}
+
+.data-table th, .data-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+}
+
+.data-table th {
+  color: var(--text-secondary);
+  font-weight: 700;
+  background: rgba(15, 23, 42, 0.7);
+}
+
+.kbd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(148, 163, 184, 0.2);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+@media (max-width: 1080px) {
+  #side-panel { width: 290px; min-width: 260px; }
+  .brand-block { min-width: 140px; }
+  #minimap-box { width: 150px; }
+  #minimap-canvas { width: 136px; height: 86px; }
+}
+</style>
 </head>
-<body>
+'''
 
-<div id="game-container">
-    <!-- 맵 뷰어 -->
-    <div id="left-panel">
-        <div class="map-header">
-            <h1>EARTH-SIMULATOR</h1>
-            <div id="map-coords" style="color:var(--text-muted); font-family:monospace;">위성 연결됨 | 지역: 탐색 안 됨</div>
-        </div>
-        <div id="map-view">
-            <!-- 수도 마커 (지배 영역) -->
-            <div id="capital" class="capital-marker"></div>
-            <!-- 건물 마커들이 이 영역에 동적으로 추가됨 -->
-        </div>
-        <!-- 글로벌 이벤트 오버레이 -->
-        <div id="event-overlay">
-            <h1 id="event-title">시대 발전</h1>
-            <p id="event-desc">설명</p>
-            <button id="event-close" onclick="closeEventOverlay()">확인</button>
-        </div>
-    </div>
+with open("earth_simulator_pro.html", "w", encoding="utf-8") as f:
+    f.write(part1)
 
-    <!-- 대시보드 -->
-    <div id="right-panel">
-        <div class="status-container">
-            <div class="era-header">
-                <h2 id="ui-era">구석기 시대</h2>
-                <p id="ui-year">기원전 10,000년</p>
-            </div>
-            
-            <div class="resource-grid">
-                <div class="resource-card">
-                    <div class="res-icon" id="ui-res-icon">🍖</div>
-                    <div class="res-name" id="ui-res-name">식량/자원</div>
-                    <div class="res-value" id="ui-gold">0</div>
-                </div>
-                <div class="resource-card">
-                    <div class="res-icon">👥</div>
-                    <div class="res-name">인구 (노동/징집)</div>
-                    <div class="res-value" id="ui-pop">100</div>
-                </div>
-                <div class="resource-card">
-                    <div class="res-icon" id="ui-sci-icon">⚒️</div>
-                    <div class="res-name" id="ui-sci-name">생존 지식</div>
-                    <div class="res-value" id="ui-sci">0</div>
-                </div>
-                <div class="resource-card">
-                    <div class="res-icon">⚔️</div>
-                    <div class="res-name">군사력</div>
-                    <div class="res-value" id="ui-mil">10</div>
-                </div>
-            </div>
-            
-            <div class="sub-stats">
-                <span>🌍 영토: <strong id="ui-territory" style="color:#3b82f6;">1</strong></span>
-                <span>😊 민심: <strong id="ui-public" style="color:#10b981;">100%</strong></span>
-                <span>🏗️ 인프라: <strong id="ui-infra" style="color:#f59e0b;">0</strong></span>
-            </div>
-        </div>
+print("Part 1 written, lines:", len(part1.splitlines()))/* ============================================================================
+ * Part 8: Toast, Log, Particles, Floating Texts & FX
+ * ============================================================================ */
 
-        <div id="log-container">
-            <div class="log-entry log-system">
-                <div class="log-header">SYSTEM INITIALIZED</div>
-                지구 시뮬레이터에 오신 것을 환영합니다. 당신은 이제 막 정착을 시작한 부족의 지도자입니다.<br><br>
-                이제 <strong>건물 100종과 세밀한 과학/음식 연구</strong>가 가능합니다. 구석기 시대부터 시작하여 움집, 뼈도끼, 토기 등을 직접 연구/건설해 보십시오.<br><br>
-                명령을 내려 역사를 시작하십시오.
-            </div>
-        </div>
-
-        <div class="control-panel">
-            <div class="input-group">
-                <input type="text" id="cmd-input" placeholder="예: 뗀석기 연구해줘, 움집 건설해라, 매머드 고기 굽기 개발해" onkeypress="handleKeyPress(event)">
-                <button class="execute-btn" id="execute-btn" onclick="executeTurn()">명령 하달</button>
-            </div>
-            <div class="help-text">
-                힌트: 특정 건물 이름(ex. 토기 가마, 피라미드, 연구소)이나 과학/요리 이름(불 피우기, 바퀴, 발효)을 직접 입력하여 개발/건설하십시오.
-            </div>
-        </div>
-    </div>
-</div>
-
-<script>
-/**
- * -----------------------------------------------------------------------------
- * 1. GAME CORE STATE & CONFIGURATION
- * -----------------------------------------------------------------------------
- */
-const ERAS = [
-    { 
-        name: "구석기 시대", yearStart: -10000, yearStep: 500, reqSci: 0, 
-        desc: "수렵과 채집의 시대입니다.",
-        resIcon: "🍖", resName: "식량/자원", sciIcon: "⚒️", sciName: "생존 지식"
-    },
-    { 
-        name: "신석기 시대", yearStart: -8000, yearStep: 200, reqSci: 100, 
-        desc: "농경이 시작되고 본격적인 정착 생활을 하며, 기초적인 건축 기술이 싹틉니다.",
-        resIcon: "🌾", resName: "잉여 자원", sciIcon: "🏺", sciName: "기초 기술"
-    },
-    { 
-        name: "청동기 시대", yearStart: -3000, yearStep: 100, reqSci: 500, 
-        desc: "금속을 다루며 계급과 국가가 탄생하고, 체계적인 인프라 건축이 가능해집니다.",
-        resIcon: "🪙", resName: "국고 (청동/곡물)", sciIcon: "📜", sciName: "과학 기술"
-    },
-    { 
-        name: "철기 시대", yearStart: -1200, yearStep: 50, reqSci: 1500, 
-        desc: "강력한 철제 무기와 농기구가 보급되며 문명이 고도화됩니다.",
-        resIcon: "💰", resName: "국고 (주화)", sciIcon: "🔭", sciName: "과학 기술"
-    },
-    { 
-        name: "중세 시대", yearStart: 400, yearStep: 20, reqSci: 4000, 
-        desc: "봉건제와 종교가 지배하는 시대입니다. 성과 대학을 세울 수 있습니다.",
-        resIcon: "💰", resName: "국고 (금화)", sciIcon: "🧪", sciName: "과학력"
-    },
-    { 
-        name: "르네상스/근세", yearStart: 1400, yearStep: 10, reqSci: 8000, 
-        desc: "과학과 예술이 부흥하고 새로운 인프라와 제도가 확립됩니다.",
-        resIcon: "💰", resName: "국고", sciIcon: "🧬", sciName: "과학력"
-    },
-    { 
-        name: "산업 혁명", yearStart: 1760, yearStep: 5, reqSci: 15000, 
-        desc: "증기기관과 거대 공장이 세상을 바꿉니다.",
-        resIcon: "💵", resName: "자본/국고", sciIcon: "⚙️", sciName: "과학 기술"
-    },
-    { 
-        name: "현대 (20C)", yearStart: 1900, yearStep: 1, reqSci: 30000, 
-        desc: "대규모 과학 시설과 군사 기지 등 현대적인 인프라를 구축합니다.",
-        resIcon: "💳", resName: "국가 예산", sciIcon: "📡", sciName: "첨단 과학"
-    },
-    { 
-        name: "정보화 시대", yearStart: 2000, yearStep: 1, reqSci: 60000, 
-        desc: "인터넷과 인공지능이 세상을 연결하는 고도화된 문명입니다.",
-        resIcon: "💸", resName: "국가 예산", sciIcon: "💻", sciName: "정보 기술"
-    }
-];
-
-// 디테일 추가: 건물/시설 100종 (시대별, 용도별 분류)
-const BUILDINGS = [
-    // 0: 구석기
-    { name: "움집", era: 0, type: "주거", icon: "🏕️", cost: 30, desc: "비바람을 막아주는 기초 거주지" },
-    { name: "동굴 벽화 제단", era: 0, type: "문화", icon: "🎨", cost: 40, desc: "초기 예술과 신앙의 터" },
-    { name: "사냥 거점", era: 0, type: "생산", icon: "🏹", cost: 50, desc: "조직적인 사냥을 위한 전초기지" },
-    { name: "돌 다듬는 터", era: 0, type: "과학", icon: "🪨", cost: 40, desc: "더 날카로운 뗀석기 연구" },
-    { name: "모닥불 화덕", era: 0, type: "음식", icon: "🔥", cost: 20, desc: "음식을 익혀 먹는 혁명의 시작" },
-    { name: "나무 울타리", era: 0, type: "군사", icon: "🪵", cost: 30, desc: "맹수와 적대 부족으로부터 방어" },
-    // 1: 신석기
-    { name: "토기 가마", era: 1, type: "생산", icon: "🏺", cost: 100, desc: "곡물을 보관할 빗살무늬 토기 제작" },
-    { name: "초기 농장", era: 1, type: "음식", icon: "🌾", cost: 120, desc: "밀과 보리를 기르는 정착의 상징" },
-    { name: "원시 곡창", era: 1, type: "생산", icon: "🛖", cost: 150, desc: "수확한 곡물을 비축" },
-    { name: "부족 회의장", era: 1, type: "문화", icon: "🗣️", cost: 130, desc: "집단 지성과 규칙 제정" },
-    { name: "가축 사육장", era: 1, type: "음식", icon: "🐖", cost: 140, desc: "가축 길들이기" },
-    { name: "돌칼 공방", era: 1, type: "과학", icon: "🔪", cost: 110, desc: "마제석기 생산" },
-    // 2: 청동기
-    { name: "청동 제련소", era: 2, type: "생산", icon: "🔥", cost: 300, desc: "금속 시대의 서막" },
-    { name: "방책성", era: 2, type: "군사", icon: "🏯", cost: 400, desc: "조직화된 군사 방어선" },
-    { name: "초기 신전", era: 2, type: "문화", icon: "🏛️", cost: 350, desc: "국가 권력의 정당성 부여" },
-    { name: "시장터", era: 2, type: "생산", icon: "⚖️", cost: 300, desc: "물물교환과 화폐의 등장" },
-    { name: "대형 관개수로", era: 2, type: "과학", icon: "💧", cost: 450, desc: "대규모 농업을 위한 수로" },
-    { name: "발효장", era: 2, type: "음식", icon: "🍺", cost: 200, desc: "맥주와 와인의 발명" },
-    // 3: 철기
-    { name: "철기 대장간", era: 3, type: "군사", icon: "⚒️", cost: 800, desc: "강력한 철제 무기 대량 생산" },
-    { name: "학당", era: 3, type: "과학", icon: "📜", cost: 700, desc: "문자 교육과 철학의 요람" },
-    { name: "원형 경기장", era: 3, type: "문화", icon: "🏟️", cost: 1000, desc: "민심을 잡는 거대한 오락 시설" },
-    { name: "성벽", era: 3, type: "군사", icon: "🧱", cost: 1200, desc: "난공불락의 도시 방어선" },
-    { name: "포장 도로", era: 3, type: "생산", icon: "🛣️", cost: 900, desc: "제국을 잇는 보급과 무역망" },
-    { name: "향신료 보관소", era: 3, type: "음식", icon: "🧂", cost: 600, desc: "음식 보존과 맛의 혁명" },
-    // 중세~정보화 (대표적인 것만 간략하게)
-    { name: "대학", era: 4, type: "과학", icon: "🎓", cost: 3000, desc: "중세 학문의 중심지" },
-    { name: "기사단 성채", era: 4, type: "군사", icon: "🏰", cost: 4000, desc: "중세 기사 훈련" },
-    { name: "제빵소", era: 4, type: "음식", icon: "🥖", cost: 1500, desc: "효모빵 대량 생산" },
-    { name: "인쇄소", era: 5, type: "과학", icon: "🖨️", cost: 6000, desc: "지식의 대중화" },
-    { name: "항구 조선소", era: 5, type: "생산", icon: "🚢", cost: 7000, desc: "대항해시대" },
-    { name: "증기기관 공장", era: 6, type: "생산", icon: "🏭", cost: 15000, desc: "대량 생산 체제" },
-    { name: "통조림 공장", era: 6, type: "음식", icon: "🥫", cost: 12000, desc: "음식 장기 보존" },
-    { name: "연구소", era: 7, type: "과학", icon: "🔬", cost: 30000, desc: "현대 과학 기술 연구" },
-    { name: "방송국", era: 7, type: "문화", icon: "📺", cost: 25000, desc: "대중 매체 통제" },
-    { name: "데이터 센터", era: 8, type: "과학", icon: "💻", cost: 60000, desc: "빅데이터 인공지능 연구" },
-    { name: "우주 공항", era: 8, type: "과학", icon: "🚀", cost: 100000, desc: "지구를 넘어서" },
-    // 더 많은 건물/시설이 내부적으로 처리됨 (이름으로 유추)
-];
-
-const RESEARCH_TECH = [
-    "불 피우기", "바퀴", "문자", "달력", "나침반", "화약", "종이", "인쇄술", 
-    "증기기관", "전기", "비행기", "페니실린", "원자력", "인터넷", "인공지능",
-    "훈제", "발효", "농경", "목축", "합금", "연금술", "해부학", "양자역학"
-];
-
-const state = {
-    turn: 1,
-    eraIndex: 0,
-    year: ERAS[0].yearStart,
-    gold: 50, pop: 100, sci: 0, mil: 10,
-    territory: 1, publicSent: 100, infra: 0,
-    buildings: [],
-    researches: [],
-    eventsLog: []
-};
-
-// DOM Elements
-const ui = {
-    era: document.getElementById('ui-era'), year: document.getElementById('ui-year'),
-    resIcon: document.getElementById('ui-res-icon'), resName: document.getElementById('ui-res-name'), gold: document.getElementById('ui-gold'),
-    pop: document.getElementById('ui-pop'),
-    sciIcon: document.getElementById('ui-sci-icon'), sciName: document.getElementById('ui-sci-name'), sci: document.getElementById('ui-sci'),
-    mil: document.getElementById('ui-mil'),
-    territory: document.getElementById('ui-territory'), public: document.getElementById('ui-public'), infra: document.getElementById('ui-infra'),
-    mapView: document.getElementById('map-view'), capital: document.getElementById('capital'), coords: document.getElementById('map-coords'),
-    log: document.getElementById('log-container'), input: document.getElementById('cmd-input'), btn: document.getElementById('execute-btn'),
-    overlay: document.getElementById('event-overlay'), ovTitle: document.getElementById('event-title'), ovDesc: document.getElementById('event-desc')
-};
-
-ui.mapView.addEventListener('mousemove', (e) => {
-    const rect = ui.mapView.getBoundingClientRect();
-    const x = Math.round(e.clientX - rect.left);
-    const y = Math.round(e.clientY - rect.top);
-    ui.coords.innerText = `위성 연결됨 | 섹터: X${x} Y${y}`;
-});
-
-function updateUI() {
-    const eraInfo = ERAS[state.eraIndex];
-    ui.era.innerText = eraInfo.name;
-    ui.resIcon.innerText = eraInfo.resIcon; ui.resName.innerText = eraInfo.resName;
-    ui.sciIcon.innerText = eraInfo.sciIcon; ui.sciName.innerText = eraInfo.sciName;
-    
-    let yearStr = state.year < 0 ? `BC ${Math.abs(state.year).toLocaleString()}` : `AD ${state.year.toLocaleString()}`;
-    ui.year.innerText = `${yearStr}년 (Turn ${state.turn})`;
-    
-    ui.gold.innerText = Math.floor(state.gold).toLocaleString();
-    ui.pop.innerText = Math.floor(state.pop).toLocaleString();
-    ui.sci.innerText = Math.floor(state.sci).toLocaleString();
-    ui.mil.innerText = Math.floor(state.mil).toLocaleString();
-    
-    ui.territory.innerText = state.territory.toLocaleString();
-    ui.public.innerText = `${Math.floor(state.publicSent)}%`;
-    ui.infra.innerText = state.infra.toLocaleString();
-
-    const baseSize = 60;
-    const expandSize = Math.min(baseSize + (state.territory * 15), 400);
-    ui.capital.style.width = `${expandSize}px`;
-    ui.capital.style.height = `${expandSize}px`;
+function showToast(msg, kind = "") {
+  const wrap = document.getElementById("toast-container");
+  if (!wrap) return;
+  const el = document.createElement("div");
+  el.className = `toast ${kind}`;
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = "0";
+    el.style.transition = "opacity 0.28s ease";
+    setTimeout(() => el.remove(), 300);
+  }, 2600);
 }
 
 function addLog(type, title, message) {
-    const div = document.createElement('div');
-    div.className = `log-entry log-${type}`;
-    let headerStr = type === 'user' ? "COMMAND ISSUED" : type === 'ai' ? "MINISTRY REPORT" : type === 'alert' ? "EMERGENCY ALERT" : "SYSTEM INFO";
-    div.innerHTML = `<div class="log-header">[${headerStr}] ${title}</div>${message}`;
-    ui.log.appendChild(div);
-    setTimeout(() => { ui.log.scrollTop = ui.log.scrollHeight; }, 50);
+  if (!G) return;
+  G.logs.push({
+    type,
+    title,
+    message,
+    turn: G.turn,
+    year: formatYear(G.year)
+  });
+  if (G.logs.length > 140) G.logs.shift();
+  renderLogs();
 }
 
-function showEventOverlay(title, desc) {
-    ui.ovTitle.innerText = title; ui.ovDesc.innerText = desc;
-    ui.overlay.classList.add('active');
-}
-function closeEventOverlay() { ui.overlay.classList.remove('active'); }
-
-function handleKeyPress(e) { if (e.key === 'Enter') executeTurn(); }
-
-function buildOnMap(buildingName, icon) {
-    const mapW = ui.mapView.clientWidth, mapH = ui.mapView.clientHeight;
-    const angle = Math.random() * Math.PI * 2;
-    const radius = 50 + Math.random() * (Math.min(mapW, mapH)/2 - 80); 
-    const x = (mapW / 2) + Math.cos(angle) * radius, y = (mapH / 2) + Math.sin(angle) * radius;
-
-    const bNode = document.createElement('div');
-    bNode.className = 'building-marker';
-    bNode.style.left = `${x - 15}px`; bNode.style.top = `${y - 15}px`;
-    bNode.innerText = icon;
-    
-    const tooltip = document.createElement('div');
-    tooltip.className = 'building-tooltip'; tooltip.innerText = buildingName;
-    bNode.appendChild(tooltip);
-    
-    ui.mapView.appendChild(bNode);
-    state.buildings.push({ name: buildingName, x, y, icon });
+function renderLogs() {
+  const list = document.getElementById("log-list");
+  if (!list || !G) return;
+  const items = G.logs.filter(l => activeLogFilter === "all" || l.type === activeLogFilter);
+  list.innerHTML = items.slice(-60).map(l => `
+    <div class="log-item ${escapeHtml(l.type)}">
+      <div class="log-meta">
+        <span>${escapeHtml(l.title)}</span>
+        <span>${l.year} · T${l.turn}</span>
+      </div>
+      <div>${l.message}</div>
+    </div>
+  `).join("");
+  list.scrollTop = list.scrollHeight;
 }
 
-function executeTurn() {
-    const rawCmd = ui.input.value.trim();
-    if (!rawCmd) return;
-    ui.input.value = ''; ui.input.disabled = true; ui.btn.disabled = true;
-    addLog('user', `명령 하달`, `"${rawCmd}"`);
-    
-    state.turn++;
-    const currentEra = ERAS[state.eraIndex];
-    state.year += currentEra.yearStep;
-    state.pop += Math.floor(state.pop * 0.02) + state.infra * 2;
-    
-    setTimeout(() => {
-        simulateLocalEngine(rawCmd);
-        checkEraAdvancement();
-        checkDisasters();
-        updateUI();
-        ui.input.disabled = false; ui.btn.disabled = false; ui.input.focus();
-    }, 500); 
+function setLogFilter(filter) {
+  activeLogFilter = filter;
+  document.querySelectorAll(".filter-pill").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.filter === filter);
+  });
+  renderLogs();
 }
 
-function simulateLocalEngine(cmd) {
-    let msg = "";
-    const words = cmd.replace(/ /g, ""); 
-    const eraMult = state.eraIndex + 1;
-    const eraInfo = ERAS[state.eraIndex];
-    
-    let matchedBuilding = null;
-    let matchedResearch = null;
-
-    // 1. 디테일: 특정 건물/시설 검색 매칭
-    for (let b of BUILDINGS) {
-        let bNameNoSpace = b.name.replace(/ /g, "");
-        if (words.includes(bNameNoSpace)) { matchedBuilding = b; break; }
-    }
-
-    // 2. 디테일: 특정 과학/음식 연구 검색 매칭
-    for (let r of RESEARCH_TECH) {
-        if (words.includes(r.replace(/ /g, ""))) { matchedResearch = r; break; }
-    }
-
-    // A. 구체적인 건물/시설 건설
-    if (matchedBuilding && (words.includes("지어") || words.includes("건설") || words.includes("만들"))) {
-        if (state.eraIndex < matchedBuilding.era) {
-            msg = `[시대 한계] '${matchedBuilding.name}'은(는) <strong>${ERAS[matchedBuilding.era].name}</strong>부터 건설 가능합니다. 현재 기술로는 무리입니다.`;
-            addLog('ai', '실행 불가', msg); return;
-        }
-        const costGold = matchedBuilding.cost;
-        if (state.gold >= costGold) {
-            state.gold -= costGold;
-            state.infra += 1;
-            
-            // 효과 적용
-            if (matchedBuilding.type === "과학") state.sci += 40 * eraMult;
-            if (matchedBuilding.type === "군사") state.mil += 80 * eraMult;
-            if (matchedBuilding.type === "생산") state.gold += 100 * eraMult;
-            if (matchedBuilding.type === "음식") { state.pop += 50; state.publicSent = Math.min(100, state.publicSent + 10); }
-            if (matchedBuilding.type === "문화") state.publicSent = Math.min(100, state.publicSent + 20);
-            
-            buildOnMap(matchedBuilding.name, matchedBuilding.icon);
-            msg = `<strong>[${matchedBuilding.name}]</strong> 완공! ${matchedBuilding.desc}<br>(비용: ${eraInfo.resName} -${costGold}, 인프라 +1, 분야: ${matchedBuilding.type})`;
-        } else {
-            msg = `[건설 실패] '${matchedBuilding.name}' 건설에 필요한 ${eraInfo.resName}(${costGold})이 부족합니다.`;
-            addLog('ai', '실행 불가', msg); return;
-        }
-    }
-    // B. 구체적인 과학/음식/기술 연구
-    else if (matchedResearch && (words.includes("연구") || words.includes("개발") || words.includes("발명"))) {
-        if (state.researches.includes(matchedResearch)) {
-            msg = `이미 <strong>[${matchedResearch}]</strong> 기술을 보유하고 있습니다.`;
-        } else {
-            const costGold = 50 * eraMult;
-            if (state.gold >= costGold) {
-                state.gold -= costGold;
-                const sciGain = 50 * eraMult + (state.infra * 10); 
-                state.sci += sciGain;
-                state.researches.push(matchedResearch);
-                msg = `위대한 발견! <strong>[${matchedResearch}]</strong> 기술을 연구/개발해냈습니다! 문명이 크게 진보합니다.<br>(${eraInfo.resName} -${costGold}, ${eraInfo.sciName} +${sciGain})`;
-            } else {
-                msg = `[연구 실패] ${matchedResearch} 연구를 지원할 ${eraInfo.resName}(${costGold})이 부족합니다.`;
-                addLog('ai', '실행 불가', msg); return;
-            }
-        }
-    }
-    // C. 범용 건설/연구 (이름을 특정하지 않았을 때)
-    else if (words.includes("지어") || words.includes("건설")) {
-        const costGold = 100 * eraMult;
-        if (state.gold >= costGold) {
-            state.gold -= costGold; state.infra += 1;
-            let bName = "기초 인프라", bIcon = "🏗️";
-            if (words.includes("과학") || words.includes("학교")) { bName = "과학 연구 시설"; bIcon = "🏫"; state.sci += 50 * eraMult; } 
-            else if (words.includes("훈련") || words.includes("군사")) { bName = "군사 기지"; bIcon = "⛺"; state.mil += 100 * eraMult; } 
-            else { state.gold += 150 * eraMult; bName = "생산/주거 시설"; }
-            buildOnMap(bName, bIcon);
-            msg = `명령하신 시설을 세웠습니다. 구체적인 건물 이름(예: 움집, 철기 대장간 등)을 지시하면 더 디테일한 건설이 가능합니다. (${eraInfo.resName} -${costGold}, 인프라 +1)`;
-        } else {
-            addLog('ai', '실행 불가', "자원이 부족합니다."); return;
-        }
-    }
-    else if (words.includes("연구") || words.includes("개발")) {
-        const costGold = 50 * eraMult;
-        if (state.gold >= costGold) {
-            state.gold -= costGold; state.sci += 40 * eraMult;
-            msg = `기초 지식을 연구했습니다. 특정 기술(예: 불 피우기, 바퀴)을 입력해 더 디테일한 개발을 진행해 보세요.`;
-        } else {
-            addLog('ai', '실행 불가', "자원이 부족합니다."); return;
-        }
-    }
-    // D. 기타 명령 (전쟁, 수금 등)
-    else if (words.includes("정복") || words.includes("공격") || words.includes("전쟁")) {
-        const reqMil = 50 * eraMult * state.territory;
-        if (state.mil >= reqMil) {
-            state.mil -= Math.floor(reqMil * 0.5); state.territory += 1; state.gold += 200 * eraMult; state.publicSent -= 10; 
-            msg = `<strong>[원정 성공]</strong> 우리 세력이 영토를 확장했습니다! (영토 +1, 전리품 획득, 병력 손실)`;
-        } else {
-            state.mil -= Math.floor(state.mil * 0.3); state.publicSent -= 20;
-            addLog('alert', '원정 대패', `무리한 확장으로 패배했습니다. 군사력과 민심이 폭락합니다.`); return;
-        }
-    }
-    else if (words.includes("세금") || words.includes("수금") || words.includes("일해")) {
-        const taxVal = state.pop * 2 + (state.infra * 50); state.gold += taxVal; state.publicSent = Math.max(0, state.publicSent - 15);
-        msg = `자원을 수취했습니다. (${eraInfo.resName} +${taxVal}, 민심 -15%)`;
-    }
-    else {
-        state.pop += 50; state.gold += 50 * eraMult;
-        msg = `턴이 경과하며 부족/국가가 자연 성장합니다.<br>💡 힌트: '모닥불 화덕 지어줘', '불 피우기 연구해라', '동굴 벽화 제단 건설해' 처럼 구체적인 시대별 시설을 명령해 보세요.`;
-    }
-
-    addLog('ai', '실행 결과 보고', msg);
+function spawnBurst(x, y, color, count = 14) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = 28 + Math.random() * 90;
+    particles.push({
+      x, y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp,
+      life: 0.55 + Math.random() * 0.45,
+      maxLife: 1,
+      size: 2 + Math.random() * 3.2,
+      color
+    });
+  }
 }
 
-function checkEraAdvancement() {
-    if (state.eraIndex < ERAS.length - 1) {
-        const nextEra = ERAS[state.eraIndex + 1];
-        if (state.sci >= nextEra.reqSci) {
-            state.eraIndex++; state.publicSent = 100; state.gold += 1000;
-            addLog('system', '시대 발전', `과학의 발전으로 <strong>[${nextEra.name}]</strong>에 진입했습니다! 이제 새로운 건물들을 건설할 수 있습니다.`);
-            showEventOverlay(nextEra.name, `${nextEra.desc}\n\n새로운 시대로 진입했습니다.`);
+function spawnFloatingText(x, y, text, color = "#fff") {
+  floatingTexts.push({ x, y, text, color, life: 1.5, maxLife: 1.5 });
+}
+
+/* ============================================================================
+ * Part 9: 2D Hex World Canvas Renderer & Custom Vector Building Sprites
+ * ============================================================================ */
+
+let worldCanvas, worldCtx, miniCanvas, miniCtx;
+let lastFrameTs = 0;
+let animClock = 0;
+const weatherDrops = [];
+let chartVisible = { pop: true, gold: true, sci: true, mil: true, tiles: false, happy: false };
+
+function resizeCanvases() {
+  if (!worldCanvas) return;
+  const stage = document.getElementById("map-stage");
+  const rect = stage.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  worldCanvas.width = Math.max(1, Math.floor(rect.width * dpr));
+  worldCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
+  worldCanvas.style.width = `${rect.width}px`;
+  worldCanvas.style.height = `${rect.height}px`;
+  worldCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function hexPath(ctx, cx, cy, r) {
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const ang = (Math.PI / 180) * (60 * i - 30);
+    const vx = cx + r * Math.cos(ang);
+    const vy = cy + r * Math.sin(ang);
+    if (i === 0) ctx.moveTo(vx, vy);
+    else ctx.lineTo(vx, vy);
+  }
+  ctx.closePath();
+}
+
+function getOwnerColor(ownerId) {
+  if (!ownerId) return null;
+  if (ownerId === "player") return G.playerColor;
+  const f = G.factions.find(x => x.id === ownerId);
+  return f ? f.color : "#94a3b8";
+}
+
+function getOwnerName(ownerId) {
+  if (!ownerId) return "무주지";
+  if (ownerId === "player") return G.civName;
+  const f = G.factions.find(x => x.id === ownerId);
+  return f ? f.name : "알 수 없음";
+}
+
+function drawBuildingSprite(ctx, x, y, style, ownerColor) {
+  ctx.save();
+  ctx.translate(x, y);
+  switch (style) {
+    case "hut":
+      ctx.fillStyle = "#854d0e"; ctx.beginPath(); ctx.moveTo(-9, 6); ctx.lineTo(0, -8); ctx.lineTo(9, 6); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#d97706"; ctx.beginPath(); ctx.moveTo(-6, 6); ctx.lineTo(0, -4); ctx.lineTo(6, 6); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#1c1917"; ctx.fillRect(-2, 1, 4, 5);
+      break;
+    case "fire":
+      ctx.fillStyle = "#44403c"; ctx.beginPath(); ctx.arc(0, 4, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#f97316"; ctx.beginPath(); ctx.moveTo(-4, 4); ctx.lineTo(0, -8 - Math.sin(animClock * 9) * 1.5); ctx.lineTo(4, 4); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.moveTo(-2, 4); ctx.lineTo(0, -4); ctx.lineTo(2, 4); ctx.closePath(); ctx.fill();
+      break;
+    case "farm":
+      ctx.fillStyle = "#a16207"; ctx.fillRect(-10, -5, 20, 12);
+      ctx.strokeStyle = "#fde047"; ctx.lineWidth = 1.6;
+      for (let i = -3; i <= 5; i += 3) { ctx.beginPath(); ctx.moveTo(-9, i); ctx.lineTo(9, i); ctx.stroke(); }
+      break;
+    case "granary":
+    case "kiln":
+      ctx.fillStyle = "#b45309"; ctx.beginPath(); ctx.ellipse(0, 1, 8, 7, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fbbf24"; ctx.fillRect(-6, -1, 12, 2);
+      ctx.fillStyle = "#78350f"; ctx.fillRect(-3, -7, 6, 3);
+      break;
+    case "temple":
+    case "bank":
+      ctx.fillStyle = "#e2e8f0"; ctx.fillRect(-9, 3, 18, 4); ctx.fillRect(-8, -4, 16, 2);
+      ctx.fillStyle = "#cbd5e1";
+      [-6, -2, 2, 6].forEach(px => ctx.fillRect(px - 1, -2, 2, 5));
+      ctx.fillStyle = "#94a3b8"; ctx.beginPath(); ctx.moveTo(-10, -4); ctx.lineTo(0, -11); ctx.lineTo(10, -4); ctx.closePath(); ctx.fill();
+      break;
+    case "castle":
+    case "wall":
+    case "barracks":
+      ctx.fillStyle = "#94a3b8"; ctx.fillRect(-9, -4, 18, 11);
+      ctx.fillStyle = "#64748b"; ctx.fillRect(-10, -8, 5, 15); ctx.fillRect(5, -8, 5, 15);
+      ctx.fillStyle = ownerColor || "#38bdf8"; ctx.fillRect(-1, -12, 5, 4);
+      ctx.strokeStyle = "#f1f5f9"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-1, -12); ctx.lineTo(-1, -4); ctx.stroke();
+      break;
+    case "windmill":
+      ctx.fillStyle = "#f1f5f9"; ctx.beginPath(); ctx.moveTo(-5, 7); ctx.lineTo(-2, -6); ctx.lineTo(2, -6); ctx.lineTo(5, 7); ctx.closePath(); ctx.fill();
+      ctx.save(); ctx.translate(0, -4); ctx.rotate(animClock * 1.4);
+      ctx.strokeStyle = "#fef08a"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(9, 0); ctx.moveTo(0, -9); ctx.lineTo(0, 9); ctx.stroke();
+      ctx.restore();
+      break;
+    case "factory":
+      ctx.fillStyle = "#475569"; ctx.fillRect(-10, -2, 20, 9);
+      ctx.fillStyle = "#334155"; ctx.fillRect(4, -12, 4, 12); ctx.fillRect(-2, -10, 4, 10);
+      ctx.fillStyle = "rgba(226,232,240,0.55)";
+      const drift = (animClock * 6) % 8;
+      ctx.beginPath(); ctx.arc(6 + drift * 0.4, -14 - drift * 0.6, 3, 0, Math.PI * 2); ctx.fill();
+      break;
+    case "port":
+      ctx.fillStyle = "#78350f"; ctx.fillRect(-10, 2, 20, 3);
+      ctx.fillStyle = "#e2e8f0"; ctx.beginPath(); ctx.moveTo(-3, 2); ctx.lineTo(-3, -9); ctx.lineTo(6, -2); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#92400e"; ctx.beginPath(); ctx.moveTo(-6, 4); ctx.lineTo(6, 4); ctx.lineTo(4, 8); ctx.lineTo(-4, 8); ctx.closePath(); ctx.fill();
+      break;
+    case "sky":
+    case "datacenter":
+      ctx.fillStyle = "#0ea5e9"; ctx.fillRect(-7, -14, 7, 22);
+      ctx.fillStyle = "#38bdf8"; ctx.fillRect(1, -9, 6, 17);
+      ctx.fillStyle = "#e0f2fe";
+      for (let wy = -11; wy <= 4; wy += 4) ctx.fillRect(-5, wy, 3, 2);
+      break;
+    case "dome":
+      ctx.fillStyle = "rgba(56,189,248,0.65)"; ctx.beginPath(); ctx.arc(0, 4, 9, Math.PI, 0); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "#e0f2fe"; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = "#34d399"; ctx.fillRect(-8, 4, 16, 3);
+      break;
+    case "spaceport":
+      ctx.fillStyle = "#64748b"; ctx.fillRect(-9, 5, 18, 3);
+      ctx.fillStyle = "#f8fafc"; ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(4, -5); ctx.lineTo(4, 5); ctx.lineTo(-4, 5); ctx.lineTo(-4, -5); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(3, -10); ctx.lineTo(-3, -10); ctx.closePath(); ctx.fill();
+      break;
+    case "solar":
+      ctx.fillStyle = "#1d4ed8"; ctx.strokeStyle = "#93c5fd"; ctx.lineWidth = 1;
+      ctx.fillRect(-9, -4, 8, 7); ctx.strokeRect(-9, -4, 8, 7);
+      ctx.fillRect(1, -2, 8, 7); ctx.strokeRect(1, -2, 8, 7);
+      break;
+    case "nuclear":
+      ctx.fillStyle = "#cbd5e1"; ctx.beginPath(); ctx.moveTo(-7, 7); ctx.lineTo(-4, -7); ctx.lineTo(4, -7); ctx.lineTo(7, 7); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "rgba(241,245,249,0.5)"; ctx.beginPath(); ctx.arc(0, -10 - (animClock * 4) % 5, 4, 0, Math.PI * 2); ctx.fill();
+      break;
+    default:
+      ctx.fillStyle = ownerColor || "#fbbf24"; ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 1.4; ctx.stroke();
+      break;
+  }
+  ctx.restore();
+}
+
+function drawWorld() {
+  if (!G || !worldCtx) return;
+  const rect = worldCanvas.getBoundingClientRect();
+  const w = rect.width, h = rect.height;
+  worldCtx.clearRect(0, 0, w, h);
+
+  // Backdrop
+  const bgGrad = worldCtx.createRadialGradient(w * 0.5, h * 0.45, 40, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+  bgGrad.addColorStop(0, "#0f2744");
+  bgGrad.addColorStop(1, "#050b14");
+  worldCtx.fillStyle = bgGrad;
+  worldCtx.fillRect(0, 0, w, h);
+
+  worldCtx.save();
+  worldCtx.translate(w / 2, h / 2);
+  worldCtx.scale(cam.zoom, cam.zoom);
+  worldCtx.translate(-cam.x, -cam.y);
+
+  // 1) Draw Hex Tiles
+  for (const t of G.tiles) {
+    const p = hexToPixel(t.col, t.row);
+    const tr = TERRAINS[t.terrain];
+    const isExp = t.explored || activeLayer === "elevation";
+
+    hexPath(worldCtx, p.x, p.y, HEX_SIZE - 0.5);
+    if (!isExp) {
+      worldCtx.fillStyle = "#0a1322";
+      worldCtx.fill();
+      worldCtx.strokeStyle = "rgba(148,163,184,0.06)";
+      worldCtx.lineWidth = 1;
+      worldCtx.stroke();
+      continue;
+    }
+
+    if (activeLayer === "elevation") {
+      const g = Math.floor(40 + t.elevation * 195);
+      worldCtx.fillStyle = `rgb(${Math.floor(g * 0.5)}, ${g}, ${Math.floor(255 - t.elevation * 120)})`;
+    } else if (activeLayer === "political" && t.owner) {
+      worldCtx.fillStyle = getOwnerColor(t.owner);
+    } else {
+      worldCtx.fillStyle = tr.color;
+    }
+    worldCtx.fill();
+
+    // Subtle elevation shimmer / ocean wave
+    if (tr.water && activeLayer === "normal") {
+      const shimmer = 0.06 + Math.sin(animClock * 1.8 + t.col * 0.8 + t.row * 0.6) * 0.04;
+      worldCtx.fillStyle = `rgba(125,211,252,${shimmer})`;
+      worldCtx.fill();
+    } else if (t.owner && activeLayer === "normal") {
+      worldCtx.fillStyle = getOwnerColor(t.owner);
+      worldCtx.globalAlpha = 0.16;
+      worldCtx.fill();
+      worldCtx.globalAlpha = 1;
+    }
+
+    worldCtx.strokeStyle = "rgba(15,23,42,0.28)";
+    worldCtx.lineWidth = 1;
+    worldCtx.stroke();
+
+    // Terrain detail motifs
+    if (activeLayer === "normal") {
+      if (t.terrain === "mountain") {
+        worldCtx.fillStyle = "#475569";
+        worldCtx.beginPath(); worldCtx.moveTo(p.x - 14, p.y + 9); worldCtx.lineTo(p.x, p.y - 14); worldCtx.lineTo(p.x + 14, p.y + 9); worldCtx.closePath(); worldCtx.fill();
+        worldCtx.fillStyle = "#f1f5f9";
+        worldCtx.beginPath(); worldCtx.moveTo(p.x - 5, p.y - 6); worldCtx.lineTo(p.x, p.y - 14); worldCtx.lineTo(p.x + 5, p.y - 6); worldCtx.closePath(); worldCtx.fill();
+      } else if (t.terrain === "hills" && !t.building) {
+        worldCtx.fillStyle = "rgba(255,255,255,0.12)";
+        worldCtx.beginPath(); worldCtx.arc(p.x - 4, p.y + 4, 9, Math.PI, 0); worldCtx.fill();
+      } else if ((t.terrain === "forest" || t.terrain === "jungle") && !t.building) {
+        worldCtx.fillStyle = t.terrain === "jungle" ? "#14532d" : "#166534";
+        worldCtx.beginPath(); worldCtx.arc(p.x - 6, p.y - 2, 5.5, 0, Math.PI * 2); worldCtx.arc(p.x + 6, p.y + 1, 5, 0, Math.PI * 2); worldCtx.arc(p.x, p.y - 6, 5, 0, Math.PI * 2); worldCtx.fill();
+      }
+      if (t.river) {
+        worldCtx.strokeStyle = "rgba(56,189,248,0.85)";
+        worldCtx.lineWidth = 3.2;
+        worldCtx.beginPath(); worldCtx.moveTo(p.x - 12, p.y - 10); worldCtx.quadraticCurveTo(p.x + 4, p.y, p.x - 4, p.y + 14); worldCtx.stroke();
+      }
+    }
+
+    // Auto-connected roads
+    if (t.road && activeLayer !== "elevation") {
+      worldCtx.strokeStyle = "#d6c3a5";
+      worldCtx.lineWidth = 3.5;
+      for (const n of getNeighborCoords(t.col, t.row)) {
+        const nt = tileAt(n.col, n.row);
+        if (nt && nt.road) {
+          const np = hexToPixel(nt.col, nt.row);
+          worldCtx.beginPath(); worldCtx.moveTo(p.x, p.y); worldCtx.lineTo((p.x + np.x) / 2, (p.y + np.y) / 2); worldCtx.stroke();
         }
+      }
     }
+
+    // Buildings, Natural Wonders, Resources
+    if (t.naturalWonder && activeLayer === "normal") {
+      const nw = NATURAL_WONDERS.find(x => x.id === t.naturalWonder);
+      if (nw) {
+        worldCtx.fillStyle = "rgba(251,191,36,0.22)";
+        worldCtx.beginPath(); worldCtx.arc(p.x, p.y, 13 + Math.sin(animClock * 3) * 2, 0, Math.PI * 2); worldCtx.fill();
+        worldCtx.font = "16px serif"; worldCtx.textAlign = "center"; worldCtx.textBaseline = "middle";
+        worldCtx.fillText(nw.icon, p.x, p.y);
+      }
+    } else if (t.building && activeLayer !== "elevation") {
+      const b = getBuildingDef(t.building);
+      if (b) drawBuildingSprite(worldCtx, p.x, p.y, b.style, getOwnerColor(t.owner));
+    } else if (t.resource && activeLayer === "normal") {
+      const r = RESOURCES[t.resource];
+      if (r && (G.era >= r.era || r.era <= 1)) {
+        worldCtx.font = "13px serif"; worldCtx.textAlign = "center"; worldCtx.textBaseline = "middle";
+        worldCtx.fillText(r.icon, p.x, p.y + 4);
+      }
+    }
+
+    // Capital crown badge & Wonder star
+    if (t.isCapital) {
+      worldCtx.fillStyle = getOwnerColor(t.owner);
+      worldCtx.beginPath(); worldCtx.arc(p.x, p.y - 16, 6.5, 0, Math.PI * 2); worldCtx.fill();
+      worldCtx.font = "9px sans-serif"; worldCtx.textAlign = "center"; worldCtx.textBaseline = "middle";
+      worldCtx.fillStyle = "#fff"; worldCtx.fillText("★", p.x, p.y - 15.5);
+    }
+    if (t.wonder) {
+      const wd = getWonderDef(t.wonder);
+      if (wd) {
+        worldCtx.font = "14px serif"; worldCtx.textAlign = "center"; worldCtx.textBaseline = "middle";
+        worldCtx.fillText(wd.icon, p.x + 11, p.y - 11);
+      }
+    }
+
+    // Yield overlay layer
+    if (activeLayer === "yield") {
+      const y = getTileYields(t, G);
+      worldCtx.font = "bold 9px monospace"; worldCtx.textAlign = "center"; worldCtx.textBaseline = "middle";
+      worldCtx.fillStyle = "#fff";
+      worldCtx.fillText(`F${y.food} W${y.wood} G${y.gold}`, p.x, p.y);
+    }
+  }
+
+  // 2) Crisp Empire Outer Borders (matching odd-r pointy-top edges)
+  worldCtx.lineWidth = 2.8;
+  worldCtx.lineCap = "round";
+  for (const t of G.tiles) {
+    if (!t.owner || !t.explored) continue;
+    const p = hexToPixel(t.col, t.row);
+    const odd = t.row & 1;
+    const edgeDirs = odd
+      ? [[1,0,0,1],[1,-1,5,0],[0,-1,4,5],[-1,0,3,4],[0,1,2,3],[1,1,1,2]]
+      : [[1,0,0,1],[0,-1,5,0],[-1,-1,4,5],[-1,0,3,4],[-1,1,2,3],[0,1,1,2]];
+    worldCtx.strokeStyle = getOwnerColor(t.owner);
+    for (const [dc, dr, vA, vB] of edgeDirs) {
+      const nt = tileAt(t.col + dc, t.row + dr);
+      if (!nt || nt.owner !== t.owner) {
+        const a1 = (Math.PI / 180) * (60 * vA - 30);
+        const a2 = (Math.PI / 180) * (60 * vB - 30);
+        worldCtx.beginPath();
+        worldCtx.moveTo(p.x + (HEX_SIZE - 1.5) * Math.cos(a1), p.y + (HEX_SIZE - 1.5) * Math.sin(a1));
+        worldCtx.lineTo(p.x + (HEX_SIZE - 1.5) * Math.cos(a2), p.y + (HEX_SIZE - 1.5) * Math.sin(a2));
+        worldCtx.stroke();
+      }
+    }
+  }
+
+  // 3) Hover & Selected Highlights
+  if (hoveredTile && hoveredTile.explored) {
+    const hp = hexToPixel(hoveredTile.col, hoveredTile.row);
+    hexPath(worldCtx, hp.x, hp.y, HEX_SIZE - 1);
+    worldCtx.strokeStyle = "rgba(255,255,255,0.65)";
+    worldCtx.lineWidth = 2;
+    worldCtx.stroke();
+  }
+  if (selectedTile) {
+    const sp = hexToPixel(selectedTile.col, selectedTile.row);
+    hexPath(worldCtx, sp.x, sp.y, HEX_SIZE - 1);
+    worldCtx.strokeStyle = "#fde047";
+    worldCtx.lineWidth = 3;
+    worldCtx.stroke();
+  }
+
+  // 4) Moving Ambient Entities (Villagers / Trade Caravans)
+  for (const e of entities) {
+    if (e.kind === "walker") {
+      worldCtx.fillStyle = e.color;
+      worldCtx.beginPath(); worldCtx.arc(e.x, e.y, 2.8, 0, Math.PI * 2); worldCtx.fill();
+    } else if (e.kind === "caravan") {
+      const cx = e.ax + (e.bx - e.ax) * e.t;
+      const cy = e.ay + (e.by - e.ay) * e.t;
+      worldCtx.strokeStyle = "rgba(251,191,36,0.28)";
+      worldCtx.setLineDash([4, 6]);
+      worldCtx.lineWidth = 1.4;
+      worldCtx.beginPath(); worldCtx.moveTo(e.ax, e.ay); worldCtx.lineTo(e.bx, e.by); worldCtx.stroke();
+      worldCtx.setLineDash([]);
+      worldCtx.fillStyle = "#fbbf24";
+      worldCtx.beginPath(); worldCtx.arc(cx, cy, 4, 0, Math.PI * 2); worldCtx.fill();
+    }
+  }
+
+  // 5) Drifting Clouds
+  for (const c of clouds) {
+    worldCtx.fillStyle = `rgba(226,232,240,${c.alpha})`;
+    worldCtx.beginPath();
+    worldCtx.ellipse(c.x, c.y, c.w * 0.5, c.h * 0.5, 0, 0, Math.PI * 2);
+    worldCtx.fill();
+  }
+
+  // 6) Particles & Floating Texts
+  for (const pt of particles) {
+    worldCtx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+    worldCtx.fillStyle = pt.color;
+    worldCtx.beginPath(); worldCtx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); worldCtx.fill();
+  }
+  worldCtx.globalAlpha = 1;
+  worldCtx.font = "bold 12px Pretendard, sans-serif";
+  worldCtx.textAlign = "center";
+  for (const ft of floatingTexts) {
+    worldCtx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+    worldCtx.fillStyle = "#000";
+    worldCtx.fillText(ft.text, ft.x + 1, ft.y + 1);
+    worldCtx.fillStyle = ft.color;
+    worldCtx.fillText(ft.text, ft.x, ft.y);
+  }
+  worldCtx.globalAlpha = 1;
+
+  worldCtx.restore();
+
+  // 7) Screen-space Weather Overlay
+  drawWeatherOverlay(w, h);
+  drawMinimap();
 }
 
-function checkDisasters() {
-    const r = Math.random();
-    if (state.publicSent < 30 && r < 0.4) {
-        state.mil -= Math.floor(state.mil * 0.3); state.pop -= Math.floor(state.pop * 0.2);
-        addLog('alert', '내부 반란 발발!', `가혹한 통치에 반란이 일어났습니다! 군사력과 인구가 타격을 입었습니다.`);
-    } else if (r < 0.1) {
-        state.pop -= Math.floor(state.pop * 0.15); state.gold -= Math.floor(state.gold * 0.1);
-        addLog('alert', '자연 재난', `재앙이 덮쳤습니다. 인프라가 부족하여 피해를 입었습니다.`);
+function drawWeatherOverlay(w, h) {
+  if (!G || G.weather === "clear") return;
+  if (G.weather === "rain" || G.weather === "storm") {
+    worldCtx.strokeStyle = G.weather === "storm" ? "rgba(186,230,253,0.42)" : "rgba(125,211,252,0.28)";
+    worldCtx.lineWidth = 1.2;
+    for (const d of weatherDrops) {
+      worldCtx.beginPath(); worldCtx.moveTo(d.x * w, d.y * h); worldCtx.lineTo(d.x * w - 5, d.y * h + 14); worldCtx.stroke();
     }
+  } else if (G.weather === "snow") {
+    worldCtx.fillStyle = "rgba(241,245,249,0.55)";
+    for (const d of weatherDrops) {
+      worldCtx.beginPath(); worldCtx.arc(d.x * w, d.y * h, 2, 0, Math.PI * 2); worldCtx.fill();
+    }
+  } else if (G.weather === "heat") {
+    worldCtx.fillStyle = "rgba(245,158,11,0.06)";
+    worldCtx.fillRect(0, 0, w, h);
+  }
 }
 
-// Init Game
-updateUI();
+function drawMinimap() {
+  if (!miniCtx || !G) return;
+  const mw = miniCanvas.width, mh = miniCanvas.height;
+  miniCtx.clearRect(0, 0, mw, mh);
+  const cw = mw / MAP_COLS, ch = mh / MAP_ROWS;
+  for (const t of G.tiles) {
+    if (!t.explored) miniCtx.fillStyle = "#081220";
+    else if (t.owner) miniCtx.fillStyle = getOwnerColor(t.owner);
+    else miniCtx.fillStyle = TERRAINS[t.terrain].color;
+    miniCtx.fillRect(t.col * cw, t.row * ch, cw + 0.5, ch + 0.5);
+  }
+  const worldW = MAP_COLS * HEX_SIZE * SQRT3;
+  const worldH = MAP_ROWS * HEX_SIZE * 1.5;
+  const rect = worldCanvas.getBoundingClientRect();
+  const vw = (rect.width / cam.zoom) / worldW * mw;
+  const vh = (rect.height / cam.zoom) / worldH * mh;
+  const vx = (cam.x / worldW) * mw - vw / 2;
+  const vy = (cam.y / worldH) * mh - vh / 2;
+  miniCtx.strokeStyle = "#fde047";
+  miniCtx.lineWidth = 1.4;
+  miniCtx.strokeRect(vx, vy, vw, vh);
+}
+
+function tickAnimation(ts) {
+  if (!lastFrameTs) lastFrameTs = ts;
+  const dt = Math.min(0.05, (ts - lastFrameTs) / 1000);
+  lastFrameTs = ts;
+  animClock += dt;
+
+  // WASD / Arrow camera pan
+  const panSpd = 380 / cam.zoom;
+  if (keysDown.has("w") || keysDown.has("arrowup")) cam.y -= panSpd * dt;
+  if (keysDown.has("s") || keysDown.has("arrowdown")) cam.y += panSpd * dt;
+  if (keysDown.has("a") || keysDown.has("arrowleft")) cam.x -= panSpd * dt;
+  if (keysDown.has("d") || keysDown.has("arrowright")) cam.x += panSpd * dt;
+  clampCamera();
+
+  const worldW = MAP_COLS * HEX_SIZE * SQRT3;
+  for (const c of clouds) {
+    c.x += c.vx * dt;
+    if (c.x - c.w > worldW) c.x = -c.w;
+  }
+  for (const e of entities) {
+    if (e.kind === "walker" && G) {
+      const dx = e.tx - e.x, dy = e.ty - e.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 4) {
+        const cap = hexToPixel(G.capital.col, G.capital.row);
+        e.tx = cap.x + (Math.random() - 0.5) * 110;
+        e.ty = cap.y + (Math.random() - 0.5) * 110;
+      } else {
+        e.x += (dx / d) * e.speed * dt;
+        e.y += (dy / d) * e.speed * dt;
+      }
+    } else if (e.kind === "caravan") {
+      e.t += e.dir * e.speed * dt;
+      if (e.t >= 1) { e.t = 1; e.dir = -1; }
+      if (e.t <= 0) { e.t = 0; e.dir = 1; }
+    }
+  }
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i];
+    pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vx *= 0.96; pt.vy *= 0.96; pt.life -= dt;
+    if (pt.life <= 0) particles.splice(i, 1);
+  }
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const ft = floatingTexts[i];
+    ft.y -= 24 * dt; ft.life -= dt;
+    if (ft.life <= 0) floatingTexts.splice(i, 1);
+  }
+  for (const d of weatherDrops) {
+    d.y += d.s * dt;
+    d.x -= (G && G.weather === "rain" ? 0.08 : 0.01) * dt;
+    if (d.y > 1) { d.y = -0.05; d.x = Math.random() * 1.1; }
+  }
+
+  drawWorld();
+  requestAnimationFrame(tickAnimation);
+}
+
+/* ============================================================================
+ * Part 10: Camera & Pointer Controls
+ * ============================================================================ */
+
+function clampCamera() {
+  const worldW = MAP_COLS * HEX_SIZE * SQRT3;
+  const worldH = MAP_ROWS * HEX_SIZE * 1.5;
+  cam.x = clamp(cam.x, -80, worldW + 80);
+  cam.y = clamp(cam.y, -80, worldH + 80);
+}
+
+function zoomCamera(factor) {
+  cam.zoom = clamp(cam.zoom * factor, 0.45, 2.5);
+}
+
+function panCameraToTile(col, row) {
+  const p = hexToPixel(col, row);
+  cam.x = p.x;
+  cam.y = p.y;
+  clampCamera();
+}
+
+function centerOnCapital() {
+  if (!G) return;
+  panCameraToTile(G.capital.col, G.capital.row);
+  selectedTile = tileAt(G.capital.col, G.capital.row);
+  renderTileInspector();
+}
+
+function screenToWorld(clientX, clientY) {
+  const rect = worldCanvas.getBoundingClientRect();
+  return {
+    x: (clientX - rect.left - rect.width / 2) / cam.zoom + cam.x,
+    y: (clientY - rect.top - rect.height / 2) / cam.zoom + cam.y
+  };
+}
+
+function bindCanvasEvents() {
+  worldCanvas.addEventListener("pointerdown", e => {
+    cam.dragging = true; cam.moved = false;
+    cam.startX = e.clientX; cam.startY = e.clientY;
+    cam.origX = cam.x; cam.origY = cam.y;
+    worldCanvas.classList.add("dragging");
+  });
+  window.addEventListener("pointermove", e => {
+    if (!worldCanvas || !G) return;
+    if (cam.dragging) {
+      const dx = e.clientX - cam.startX;
+      const dy = e.clientY - cam.startY;
+      if (Math.hypot(dx, dy) > 4) cam.moved = true;
+      cam.x = cam.origX - dx / cam.zoom;
+      cam.y = cam.origY - dy / cam.zoom;
+      clampCamera();
+    } else {
+      const w = screenToWorld(e.clientX, e.clientY);
+      const hc = pixelToHex(w.x, w.y);
+      hoveredTile = hc ? tileAt(hc.col, hc.row) : null;
+      const chip = document.getElementById("chip-hover");
+      if (chip) {
+        chip.textContent = hoveredTile && hoveredTile.explored
+          ? `${TERRAINS[hoveredTile.terrain].icon} ${TERRAINS[hoveredTile.terrain].name} (${hoveredTile.col}, ${hoveredTile.row}) · ${getOwnerName(hoveredTile.owner)}`
+          : "지도를 드래그해 이동 · 휠로 확대/축소";
+      }
+    }
+  });
+  window.addEventListener("pointerup", e => {
+    if (!cam.dragging) return;
+    cam.dragging = false;
+    worldCanvas.classList.remove("dragging");
+    if (!cam.moved && e.target === worldCanvas && G) {
+      const w = screenToWorld(e.clientX, e.clientY);
+      const hc = pixelToHex(w.x, w.y);
+      selectedTile = hc ? tileAt(hc.col, hc.row) : null;
+      SoundFX.click();
+      renderTileInspector();
+    }
+  });
+  worldCanvas.addEventListener("wheel", e => {
+    e.preventDefault();
+    zoomCamera(e.deltaY < 0 ? 1.12 : 0.89);
+  }, { passive: false });
+
+  miniCanvas.addEventListener("click", e => {
+    if (!G) return;
+    const rect = miniCanvas.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width;
+    const ny = (e.clientY - rect.top) / rect.height;
+    cam.x = nx * MAP_COLS * HEX_SIZE * SQRT3;
+    cam.y = ny * MAP_ROWS * HEX_SIZE * 1.5;
+    clampCamera();
+  });
+
+  document.getElementById("cmd-input").addEventListener("keydown", e => {
+    if (e.key === "Enter") handleCommandSubmit();
+  });
+
+  window.addEventListener("keydown", e => {
+    const tag = (document.activeElement && document.activeElement.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select") return;
+    const k = e.key.toLowerCase();
+    keysDown.add(k);
+    if (k === " ") { e.preventDefault(); nextTurn(); }
+    else if (k === "b") openBuildModal();
+    else if (k === "t") openTechModal();
+    else if (k === "m") openMilitaryModal();
+    else if (k === "d") openDiplomacyModal();
+    else if (k === "p") openPoliciesModal();
+    else if (k === "l") openLedgerModal();
+    else if (k === "h") centerOnCapital();
+    else if (k === "escape") document.querySelectorAll(".modal-backdrop.open").forEach(m => { if (m.id !== "modal-event") m.classList.remove("open"); });
+  });
+  window.addEventListener("keyup", e => keysDown.delete(e.key.toLowerCase()));
+}
+
+/* ============================================================================
+ * Part 11: HUD, Inspector & All Modal Controllers
+ * ============================================================================ */
+
+function setMapLayer(layer) {
+  activeLayer = layer;
+  document.querySelectorAll(".layer-btn[data-layer]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.layer === layer);
+  });
+}
+
+function setAutoSpeed(speed) {
+  autoSpeed = speed;
+  if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+  document.querySelectorAll(".speed-btn").forEach(btn => {
+    btn.classList.toggle("active", Number(btn.dataset.speed) === speed);
+  });
+  if (speed === 1) autoTimer = setInterval(() => nextTurn(true), 2200);
+  if (speed === 2) autoTimer = setInterval(() => nextTurn(true), 950);
+}
+
+function toggleSound() {
+  SoundFX.enabled = !SoundFX.enabled;
+  document.getElementById("sound-toggle-btn").textContent = SoundFX.enabled ? "🔊" : "🔇";
+}
+
+function openModal(id) {
+  const m = document.getElementById(id);
+  if (!m) return;
+  if (id === "modal-save") renderSaveModal();
+  m.classList.add("open");
+}
+
+function closeModal(id) {
+  const m = document.getElementById(id);
+  if (m) m.classList.remove("open");
+}
+
+function updateAllUI() {
+  if (!G) return;
+  const era = ERAS[G.era];
+  document.getElementById("ui-civ-name").textContent = G.civName;
+  document.getElementById("ui-era-badge").textContent = era.name;
+  document.getElementById("ui-year-turn").textContent = `${formatYear(G.year)} · 제${G.turn}턴`;
+
+  const setChip = (id, delId, val, del) => {
+    document.getElementById(id).textContent = formatNum(val);
+    const d = document.getElementById(delId);
+    d.textContent = formatSigned(del);
+    d.className = `delta ${del < 0 ? "neg" : del === 0 ? "zero" : ""}`;
+  };
+  setChip("res-food", "del-food", G.res.food, G.rates.food);
+  setChip("res-wood", "del-wood", G.res.wood, G.rates.wood);
+  setChip("res-stone", "del-stone", G.res.stone, G.rates.stone);
+  setChip("res-gold", "del-gold", G.res.gold, G.rates.gold);
+  setChip("res-sci", "del-sci", G.res.sci, G.rates.sci);
+  setChip("res-culture", "del-culture", G.res.culture, G.rates.culture);
+  setChip("res-energy", "del-energy", G.res.energy, G.rates.energy);
+  setChip("res-pop", "del-pop", G.stats.pop, G.rates.pop);
+
+  document.getElementById("res-happy").textContent = `${Math.round(G.stats.happy)}%`;
+  document.getElementById("del-health").textContent = `보건 ${Math.round(G.stats.health)}%`;
+  document.getElementById("res-mil").textContent = formatNum(G.stats.mil);
+  document.getElementById("del-eco").textContent = `환경 ${Math.round(G.stats.eco)}%`;
+
+  const weatherMap = { clear:"☀️ 맑음", rain:"🌧️ 비", storm:"⛈️ 폭풍", snow:"❄️ 눈", heat:"🔥 폭염" };
+  document.getElementById("chip-weather").textContent = weatherMap[G.weather] || "☀️ 맑음";
+  document.getElementById("chip-territory").textContent = `🗺️ 영토 ${countPlayerTiles()}타일 · 건물 ${countPlayerBuildings()} · 불가사의 ${G.wonders.length}`;
+  document.getElementById("minimap-seed").textContent = `SEED ${G.seed}`;
+
+  document.getElementById("ss-tiles").textContent = formatNum(countPlayerTiles());
+  document.getElementById("ss-bld").textContent = formatNum(countPlayerBuildings());
+  document.getElementById("ss-tech").textContent = `${G.techs.length}/${TECHS.length}`;
+  document.getElementById("ss-wins").textContent = formatNum(G.stats.wins);
+  document.getElementById("ss-trade").textContent = formatNum(G.factions.filter(f => f.trade && !f.defeated).length);
+  document.getElementById("ss-score").textContent = formatNum(G.stats.score);
+
+  const curTech = G.currentTech ? getTechDef(G.currentTech) : null;
+  const pct = curTech ? clamp(Math.round((G.techProgress / curTech.cost) * 100), 0, 100) : 100;
+  document.getElementById("inline-tech-name").textContent = curTech ? curTech.name : "모든 연구 완료";
+  document.getElementById("inline-tech-fill").style.width = `${pct}%`;
+  document.getElementById("inline-tech-pct").textContent = `${pct}%`;
+
+  const hasWar = G.factions.some(f => f.status === "war" && !f.defeated);
+  document.getElementById("badge-diplo").style.display = hasWar ? "flex" : "none";
+  const canPolicy = POLICIES.some(p => !G.policies.includes(p.id) && G.era >= p.era && G.res.culture >= p.cost);
+  document.getElementById("badge-policy").style.display = canPolicy ? "flex" : "none";
+
+  renderTileInspector();
+  renderLogs();
+}
+
+function renderTileInspector() {
+  const box = document.getElementById("tile-inspector");
+  if (!box || !selectedTile || !G) { if (box) box.classList.add("hidden"); return; }
+  box.classList.remove("hidden");
+  const t = selectedTile;
+  const tr = TERRAINS[t.terrain];
+  document.getElementById("ti-icon").textContent = tr.icon;
+  document.getElementById("ti-terrain").textContent = t.explored ? tr.name : "미탐사 지역";
+  document.getElementById("ti-coords").textContent = `(${t.col}, ${t.row})`;
+  const ownerEl = document.getElementById("ti-owner");
+  ownerEl.textContent = t.isCapital ? `${getOwnerName(t.owner)} (수도)` : getOwnerName(t.owner);
+  ownerEl.style.background = t.owner ? getOwnerColor(t.owner) : "rgba(100,116,139,0.28)";
+  ownerEl.style.color = t.owner ? "#081220" : "#e2e8f0";
+
+  const yBox = document.getElementById("ti-yields");
+  const dBox = document.getElementById("ti-details");
+  const aBox = document.getElementById("ti-actions");
+  if (!t.explored) {
+    yBox.innerHTML = ""; dBox.innerHTML = `<div class="ti-detail-row"><span>정찰을 통해 지형을 밝히세요.</span></div>`; aBox.innerHTML = "";
+    return;
+  }
+  const y = getTileYields(t, G);
+  yBox.innerHTML = [
+    y.food ? `<span class="yield-pill">🌾+${y.food}</span>` : "",
+    y.wood ? `<span class="yield-pill">🪵+${y.wood}</span>` : "",
+    y.stone ? `<span class="yield-pill">🪨+${y.stone}</span>` : "",
+    y.gold ? `<span class="yield-pill">🪙+${y.gold}</span>` : "",
+    y.sci ? `<span class="yield-pill">🔬+${y.sci}</span>` : "",
+    y.culture ? `<span class="yield-pill">🎭+${y.culture}</span>` : "",
+    y.energy ? `<span class="yield-pill">⚡+${y.energy}</span>` : ""
+  ].join("");
+
+  const b = t.building ? getBuildingDef(t.building) : null;
+  const r = t.resource ? RESOURCES[t.resource] : null;
+  const nw = t.naturalWonder ? NATURAL_WONDERS.find(x => x.id === t.naturalWonder) : null;
+  dBox.innerHTML = `
+    <div class="ti-detail-row"><span>고도 / 방어</span><strong>${Math.round(t.elevation * 1000)}m · +${y.def}</strong></div>
+    ${t.river ? `<div class="ti-detail-row"><span>하천</span><strong>강 인접 (농업 보너스)</strong></div>` : ""}
+    ${r ? `<div class="ti-detail-row"><span>자원</span><strong>${r.icon} ${r.name}</strong></div>` : ""}
+    ${nw ? `<div class="ti-detail-row"><span>자연 경이</span><strong>${nw.icon} ${nw.name}</strong></div>` : ""}
+    ${b ? `<div class="ti-detail-row"><span>건물</span><strong>${b.icon} ${b.name}</strong></div>` : ""}
+    ${t.road ? `<div class="ti-detail-row"><span>인프라</span><strong>도로 연결됨</strong></div>` : ""}
+  `;
+
+  aBox.innerHTML = "";
+  if (t.owner === "player") {
+    if (!t.building && tr.buildable) aBox.innerHTML += `<button class="ti-btn" onclick="openBuildModal()">🏗️ 건물 짓기</button>`;
+    if (!t.road && tr.passable) aBox.innerHTML += `<button class="ti-btn gold" onclick="buildRoad(selectedTile)">🛣️ 도로 개통</button>`;
+  } else if (!t.owner && tr.passable && isAdjacentToOwner(t, "player")) {
+    aBox.innerHTML = `<button class="ti-btn" style="grid-column:span 2" onclick="claimTile(selectedTile)">🚩 영토 편입 (🪙${35 + countPlayerTiles() * 4} 🌾12)</button>`;
+  } else if (t.owner && t.owner !== "player" && isAdjacentToOwner(t, "player")) {
+    aBox.innerHTML = `<button class="ti-btn warn" style="grid-column:span 2" onclick="attackTile(selectedTile)">⚔️ 타일 공격 · 점령</button>`;
+  }
+}
+
+function openBuildModal() {
+  const tabs = document.getElementById("build-tabs");
+  tabs.innerHTML = BUILDING_CATEGORIES.map(c =>
+    `<button class="tab-btn ${buildFilterCat === c.id ? "active" : ""}" onclick="buildFilterCat='${c.id}';renderBuildModal()">${c.name}</button>`
+  ).join("");
+  document.getElementById("build-target-label").textContent = selectedTile && selectedTile.owner === "player" && !selectedTile.building
+    ? `대상: (${selectedTile.col}, ${selectedTile.row}) ${TERRAINS[selectedTile.terrain].name}`
+    : "대상: 최적 빈 타일 자동 선택";
+  renderBuildModal();
+  openModal("modal-build");
+}
+
+function renderBuildModal() {
+  document.querySelectorAll("#build-tabs .tab-btn").forEach((b, idx) => {
+    b.classList.toggle("active", BUILDING_CATEGORIES[idx].id === buildFilterCat);
+  });
+  const body = document.getElementById("build-body");
+  const list = BUILDINGS.filter(b => buildFilterCat === "all" || b.cat === buildFilterCat);
+  body.innerHTML = `<div class="card-grid">${list.map(b => {
+    const eraOk = G.era >= b.era;
+    const techOk = !b.tech || hasTech(b.tech);
+    const afford = canAfford(b.cost);
+    const yText = Object.entries(b.yields).map(([k, v]) => `<span class="stat-badge ${v < 0 ? "neg" : "pos"}">${k}:${formatSigned(v)}</span>`).join("");
+    const lockMsg = !eraOk ? `${ERAS[b.era].name} 필요` : !techOk ? `기술 [${getTechDef(b.tech).name}] 필요` : "";
+    return `
+      <div class="item-card ${!eraOk || !techOk ? "locked" : ""}">
+        <div class="item-card-top">
+          <div class="item-name">${b.icon} ${b.name}</div>
+          <span class="item-tag">${ERAS[b.era].name}</span>
+        </div>
+        <div class="item-desc">${b.desc}</div>
+        <div class="item-stats">${yText}</div>
+        <div class="item-stats"><span class="stat-badge gold">비용 ${formatCostShort(b.cost)}</span>${b.upkeep ? `<span class="stat-badge">유지 -${b.upkeep}</span>` : ""}</div>
+        <button class="item-btn" ${(!eraOk || !techOk || !afford) ? "disabled" : ""} onclick="if(buildOnTile('${b.id}', selectedTile)) closeModal('modal-build')">
+          ${lockMsg || (afford ? "건설하기" : "자원 부족")}
+        </button>
+      </div>`;
+  }).join("")}</div>`;
+}
+
+function openTechModal() {
+  const body = document.getElementById("tech-body");
+  body.innerHTML = ERAS.map(era => {
+    const list = TECHS.filter(t => t.era === era.id);
+    return `
+      <div class="tech-era-row">
+        <div class="tech-era-title"><span>${era.name}</span><span>${list.filter(t => hasTech(t.id)).length}/${list.length} 완료</span></div>
+        <div class="card-grid">${list.map(t => {
+          const done = hasTech(t.id);
+          const cur = G.currentTech === t.id;
+          const prereqOk = t.prereq.every(pr => hasTech(pr));
+          const missing = t.prereq.filter(pr => !hasTech(pr)).map(pr => getTechDef(pr).name).join(", ");
+          return `
+            <div class="item-card ${done ? "done" : cur ? "active-card" : !prereqOk ? "locked" : ""}">
+              <div class="item-card-top">
+                <div class="item-name">${t.icon} ${t.name}</div>
+                <span class="item-tag">${done ? "완료" : cur ? "연구중" : `${t.cost}🔬`}</span>
+              </div>
+              <div class="item-desc">${t.bonus}</div>
+              ${!done && missing ? `<div class="item-desc" style="color:var(--rose)">선행: ${missing}</div>` : ""}
+              ${cur ? `<div class="research-progress-track"><div class="research-progress-fill" style="width:${clamp(Math.round(G.techProgress / t.cost * 100), 0, 100)}%"></div></div>` : ""}
+              <button class="item-btn ${done ? "success" : ""}" ${(done || !prereqOk) ? "disabled" : ""} onclick="G.currentTech='${t.id}';SoundFX.click();updateAllUI();openTechModal();">
+                ${done ? "연구 완료" : cur ? "현재 연구 진행중" : prereqOk ? "연구 목표 지정" : "선행 필요"}
+              </button>
+            </div>`;
+        }).join("")}</div>
+      </div>`;
+  }).join("");
+  openModal("modal-tech");
+}
+
+function openMilitaryModal() {
+  renderMilitaryModal("recruit");
+  openModal("modal-military");
+}
+
+function renderMilitaryModal(tab) {
+  const btns = document.querySelectorAll("#modal-military .tab-btn");
+  const idxMap = { recruit: 0, army: 1, targets: 2 };
+  btns.forEach((b, i) => b.classList.toggle("active", i === idxMap[tab]));
+  const body = document.getElementById("military-body");
+  if (tab === "recruit") {
+    body.innerHTML = `<div class="card-grid">${UNITS.map(u => {
+      const ok = G.era >= u.era && (!u.tech || hasTech(u.tech));
+      const afford = canAfford(u.cost);
+      return `
+        <div class="item-card ${!ok ? "locked" : ""}">
+          <div class="item-card-top"><div class="item-name">${u.icon} ${u.name}</div><span class="item-tag">${u.type}</span></div>
+          <div class="item-stats"><span class="stat-badge pos">공 ${u.atk}</span><span class="stat-badge sci">방 ${u.def}</span><span class="stat-badge">보유 ${G.units[u.id] || 0}</span></div>
+          <div class="item-stats"><span class="stat-badge gold">${formatCostShort(u.cost)}</span><span class="stat-badge">유지 -${u.upkeep}</span></div>
+          <button class="item-btn" ${(!ok || !afford) ? "disabled" : ""} onclick="recruitUnit('${u.id}',1);renderMilitaryModal('recruit')">${ok ? "1부대 모집" : "미해금"}</button>
+        </div>`;
+    }).join("")}</div>`;
+  } else if (tab === "army") {
+    const owned = UNITS.filter(u => (G.units[u.id] || 0) > 0);
+    body.innerHTML = `<p style="margin-bottom:10px;color:var(--text-secondary)">총 군사력: <strong style="color:var(--gold)">${formatNum(G.stats.mil)}</strong> (전투 승 ${G.stats.wins} / 패 ${G.stats.losses})</p>` +
+      `<table class="data-table"><thead><tr><th>병과</th><th>보유 수</th><th>전투력 합계</th><th>유지비</th></tr></thead><tbody>` +
+      (owned.length ? owned.map(u => `<tr><td>${u.icon} ${u.name}</td><td>${G.units[u.id]}</td><td>${Math.round((u.atk + u.def * 0.5) * G.units[u.id])}</td><td>-${u.upkeep * G.units[u.id]}</td></tr>`).join("")
+        : `<tr><td colspan="4">보유 병력이 없습니다.</td></tr>`) + `</tbody></table>`;
+  } else {
+    const targets = G.tiles.filter(t => t.owner && t.owner !== "player" && isAdjacentToOwner(t, "player"));
+    body.innerHTML = targets.length
+      ? targets.map(t => {
+          const f = G.factions.find(x => x.id === t.owner);
+          return `<div class="save-slot"><div><strong>${TERRAINS[t.terrain].icon} (${t.col}, ${t.row}) ${TERRAINS[t.terrain].name}</strong><div style="font-size:11px;color:var(--text-secondary)">소유: ${f ? f.name : t.owner} · 예상 전력 ~${Math.round((f ? f.mil * 0.45 : 20) + (TERRAINS[t.terrain].def || 0) * 6)}</div></div><button class="item-btn danger" onclick="attackTile(tileAt(${t.col},${t.row}));renderMilitaryModal('targets')">⚔️ 공격</button></div>`;
+        }).join("")
+      : `<p style="color:var(--text-secondary)">현재 우리 영토와 국경을 맞댄 타 문명 타일이 없습니다.</p>`;
+  }
+}
+
+function openDiplomacyModal() {
+  renderDiplomacyModal();
+  openModal("modal-diplomacy");
+}
+
+function renderDiplomacyModal() {
+  const body = document.getElementById("diplomacy-body");
+  body.innerHTML = G.factions.map(f => {
+    const tiles = G.tiles.filter(t => t.owner === f.id).length;
+    const statusMap = { peace: "평화", war: "전쟁중", ally: "동맹" };
+    const pct = clamp(Math.round((f.relation + 100) / 2), 0, 100);
+    const barColor = f.relation >= 40 ? "#34d399" : f.relation <= -30 ? "#fb7185" : "#fbbf24";
+    return `
+      <div class="diplo-card">
+        <div class="diplo-head">
+          <div class="diplo-identity">
+            <div class="diplo-swatch" style="background:${f.color}">${f.icon}</div>
+            <div>
+              <div style="font-weight:800;font-size:14px">${f.name} <span class="item-tag">${f.defeated ? "멸망" : statusMap[f.status]}</span></div>
+              <div style="font-size:11px;color:var(--text-secondary)">${f.leader} · 성향: ${f.personality} · ${ERAS[f.era].name} · 영토 ${tiles}타일 · 군사 ${formatNum(f.mil)}</div>
+            </div>
+          </div>
+          <div style="text-align:right;font-family:var(--font-mono);font-size:12px">호감 ${f.relation}</div>
+        </div>
+        <div style="font-size:11.5px;color:var(--text-secondary);font-style:italic">"${f.greet}"</div>
+        <div class="diplo-meter-track"><div class="diplo-meter-fill" style="width:${pct}%;background:${barColor}"></div></div>
+        ${f.defeated ? "" : `
+        <div class="diplo-btns">
+          <button class="ti-btn gold" onclick="diplomacyAction('${f.id}','gift')">🎁 선물 (🪙${75 + G.era * 60})</button>
+          <button class="ti-btn" onclick="diplomacyAction('${f.id}','trade')">${f.trade ? "교역 중지" : "🐫 교역 협정"}</button>
+          <button class="ti-btn" onclick="diplomacyAction('${f.id}','ally')">🤝 동맹 제안</button>
+          ${f.status === "war"
+            ? `<button class="ti-btn" onclick="diplomacyAction('${f.id}','peace')">🕊️ 평화 협정</button>`
+            : `<button class="ti-btn warn" onclick="diplomacyAction('${f.id}','war')">⚔️ 선전포고</button>`}
+        </div>`}
+      </div>`;
+  }).join("");
+}
+
+function openPoliciesModal() {
+  const body = document.getElementById("policies-body");
+  body.innerHTML = `<p style="margin-bottom:10px;color:var(--text-secondary)">보유 문화력: <strong style="color:var(--violet)">🎭 ${formatNum(G.res.culture)}</strong></p><div class="card-grid">` +
+    POLICIES.map(p => {
+      const done = G.policies.includes(p.id);
+      const ok = G.era >= p.era && G.res.culture >= p.cost;
+      return `
+        <div class="item-card ${done ? "done" : G.era < p.era ? "locked" : ""}">
+          <div class="item-card-top"><div class="item-name">${p.icon} ${p.name}</div><span class="item-tag">${ERAS[p.era].name}</span></div>
+          <div class="item-desc">${p.desc}</div>
+          <div class="item-stats"><span class="stat-badge sci">문화 ${p.cost}</span></div>
+          <button class="item-btn ${done ? "success" : ""}" ${(done || !ok) ? "disabled" : ""} onclick="enactPolicy('${p.id}');openPoliciesModal()">${done ? "발효중" : G.era < p.era ? "시대 미도달" : ok ? "제정하기" : "문화 부족"}</button>
+        </div>`;
+    }).join("") + `</div>`;
+  openModal("modal-policies");
+}
+
+function openWondersModal() {
+  const body = document.getElementById("wonders-body");
+  body.innerHTML = `<div class="card-grid">` + WONDERS.map(w => {
+    const done = G.wonders.includes(w.id);
+    const ok = G.era >= w.era && canAfford(w.cost);
+    return `
+      <div class="item-card ${done ? "done" : G.era < w.era ? "locked" : ""}">
+        <div class="item-card-top"><div class="item-name">${w.icon} ${w.name}</div><span class="item-tag">${ERAS[w.era].name}</span></div>
+        <div class="item-desc">${w.desc}</div>
+        <div class="item-stats"><span class="stat-badge gold">${formatCostShort(w.cost)}</span></div>
+        <button class="item-btn ${done ? "success" : ""}" ${(done || !ok) ? "disabled" : ""} onclick="buildWonder('${w.id}');openWondersModal()">${done ? "완공됨" : G.era < w.era ? "시대 미도달" : ok ? "착공하기" : "자원 부족"}</button>
+      </div>`;
+  }).join("") + `</div>`;
+  openModal("modal-wonders");
+}
+
+function openLedgerModal() {
+  renderLedgerModal("chart");
+  openModal("modal-ledger");
+}
+
+function renderLedgerModal(tab) {
+  const btns = document.querySelectorAll("#modal-ledger .tab-btn");
+  const idxMap = { chart: 0, buildings: 1, ranking: 2 };
+  btns.forEach((b, i) => b.classList.toggle("active", i === idxMap[tab]));
+  const body = document.getElementById("ledger-body");
+  if (tab === "chart") {
+    const series = [
+      { key:"pop", label:"인구", color:"#34d399" },
+      { key:"gold", label:"국고", color:"#fbbf24" },
+      { key:"sci", label:"과학/턴", color:"#38bdf8" },
+      { key:"mil", label:"군사력", color:"#fb7185" },
+      { key:"tiles", label:"영토", color:"#c084fc" },
+      { key:"happy", label:"행복도", color:"#f97316" }
+    ];
+    body.innerHTML = `<div class="chart-legend">${series.map(s =>
+      `<button class="legend-chip ${chartVisible[s.key] ? "" : "off"}" onclick="chartVisible['${s.key}']=!chartVisible['${s.key}'];renderLedgerModal('chart')"><span class="dot" style="background:${s.color}"></span>${s.label}</button>`
+    ).join("")}</div><canvas id="chart-canvas" width="900" height="270"></canvas>`;
+    drawLedgerChart(series);
+  } else if (tab === "buildings") {
+    const counts = {};
+    G.tiles.forEach(t => { if (t.owner === "player" && t.building) counts[t.building] = (counts[t.building] || 0) + 1; });
+    const rows = Object.entries(counts).map(([id, cnt]) => {
+      const b = getBuildingDef(id);
+      return b ? `<tr><td>${b.icon} ${b.name}</td><td>${b.cat}</td><td>${cnt}채</td><td>${b.desc}</td></tr>` : "";
+    }).join("");
+    body.innerHTML = `<table class="data-table"><thead><tr><th>건물</th><th>분류</th><th>수량</th><th>효과</th></tr></thead><tbody>${rows || `<tr><td colspan="4">없음</td></tr>`}</tbody></table>`;
+  } else {
+    const all = [{ name: G.civName, era: G.era, pop: G.stats.pop, mil: G.stats.mil, tiles: countPlayerTiles(), score: G.stats.score, me: true }]
+      .concat(G.factions.filter(f => !f.defeated).map(f => ({
+        name: f.name, era: f.era, pop: f.pop, mil: f.mil,
+        tiles: G.tiles.filter(t => t.owner === f.id).length, score: f.score, me: false
+      })))
+      .sort((a, b) => b.score - a.score);
+    body.innerHTML = `<table class="data-table"><thead><tr><th>순위</th><th>문명</th><th>시대</th><th>영토</th><th>인구</th><th>군사</th><th>점수</th></tr></thead><tbody>` +
+      all.map((r, i) => `<tr style="${r.me ? "color:var(--gold);font-weight:700" : ""}"><td>${i + 1}</td><td>${r.name}</td><td>${ERAS[r.era].name}</td><td>${r.tiles}</td><td>${formatNum(r.pop)}</td><td>${formatNum(r.mil)}</td><td>${formatNum(r.score)}</td></tr>`).join("") +
+      `</tbody></table>`;
+  }
+}
+
+function drawLedgerChart(series) {
+  const c = document.getElementById("chart-canvas");
+  if (!c) return;
+  const ctx = c.getContext("2d");
+  const w = c.width, h = c.height, pad = 34;
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = "rgba(148,163,184,0.16)";
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const gy = pad + (h - pad * 2) * (i / 4);
+    ctx.beginPath(); ctx.moveTo(pad, gy); ctx.lineTo(w - pad, gy); ctx.stroke();
+  }
+  const hist = G.history;
+  if (hist.length < 2) {
+    ctx.fillStyle = "#94a3b8"; ctx.font = "13px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("턴을 2회 이상 진행하면 성장 그래프가 표시됩니다.", w / 2, h / 2);
+    return;
+  }
+  for (const s of series) {
+    if (!chartVisible[s.key]) continue;
+    const vals = hist.map(p => p[s.key] || 0);
+    const maxV = Math.max(10, ...vals);
+    ctx.strokeStyle = s.color; ctx.lineWidth = 2.4; ctx.beginPath();
+    vals.forEach((v, idx) => {
+      const x = pad + (w - pad * 2) * (idx / (vals.length - 1));
+      const y = h - pad - (h - pad * 2) * (v / maxV);
+      if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+}
+
+function openAchievementsModal() {
+  const doneCnt = G.achievements.length;
+  document.getElementById("achievements-body").innerHTML =
+    `<p style="margin-bottom:12px;color:var(--text-secondary)">달성률: <strong style="color:var(--gold)">${doneCnt}/${ACHIEVEMENTS.length} (${Math.round(doneCnt / ACHIEVEMENTS.length * 100)}%)</strong></p>` +
+    `<div class="card-grid">` + ACHIEVEMENTS.map(a => {
+      const done = G.achievements.includes(a.id);
+      return `<div class="item-card ${done ? "done" : "locked"}"><div class="item-name">${a.icon} ${a.name}</div><div class="item-desc">${a.desc}</div><div class="item-tag" style="align-self:flex-start">${done ? "달성 완료" : "미달성"}</div></div>`;
+    }).join("") + `</div>`;
+  openModal("modal-achievements");
+}
+
+function renderSaveModal() {
+  const body = document.getElementById("save-body");
+  let html = "";
+  for (let i = 1; i <= 3; i++) {
+    let info = "비어 있음";
+    try {
+      const raw = localStorage.getItem(SAVE_KEY_PREFIX + i);
+      if (raw) {
+        const d = JSON.parse(raw);
+        info = `${d.civName} · ${ERAS[d.era].name} · T${d.turn} · 점수 ${formatNum(d.stats.score)}`;
+      }
+    } catch (_) {}
+    html += `<div class="save-slot"><div><strong>슬롯 ${i}</strong><div style="font-size:11px;color:var(--text-secondary)">${info}</div></div><div class="save-slot-actions"><button class="ti-btn" onclick="saveToSlot(${i})">저장</button><button class="ti-btn gold" onclick="loadFromSlot(${i})">불러오기</button></div></div>`;
+  }
+  html += `<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+    <button class="ti-btn" onclick="exportSaveJson()">📤 JSON 내보내기</button>
+    <button class="ti-btn" onclick="document.getElementById('import-file-input').click()">📥 JSON 가져오기</button>
+    <input type="file" id="import-file-input" accept=".json" style="display:none" onchange="importSaveJson(event)">
+    <button class="ti-btn warn" style="margin-left:auto" onclick="closeModal('modal-save');openModal('modal-welcome')">🌱 새 게임 시작</button>
+  </div>`;
+  body.innerHTML = html;
+}
+
+function saveToSlot(slot) {
+  try {
+    localStorage.setItem(SAVE_KEY_PREFIX + slot, JSON.stringify(G));
+    showToast(`슬롯 ${slot}에 저장 완료`, "success");
+    renderSaveModal();
+  } catch (_) { showToast("저장 공간이 부족합니다.", "danger"); }
+}
+
+function loadFromSlot(slot) {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY_PREFIX + slot);
+    if (!raw) { showToast("저장된 데이터가 없습니다."); return; }
+    G = JSON.parse(raw);
+    spawnAmbientEntities();
+    computeEmpireRates(G);
+    centerOnCapital();
+    updateAllUI();
+    closeModal("modal-save");
+    showToast(`슬롯 ${slot} 불러오기 완료`, "success");
+  } catch (_) { showToast("불러오기 실패", "danger"); }
+}
+
+function exportSaveJson() {
+  const blob = new Blob([JSON.stringify(G)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `earth_sim_${G.civName}_T${G.turn}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function importSaveJson(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const parsed = JSON.parse(rd.result);
+      if (parsed && parsed.tiles && parsed.stats) {
+        G = parsed;
+        spawnAmbientEntities();
+        computeEmpireRates(G);
+        centerOnCapital();
+        updateAllUI();
+        closeModal("modal-save");
+        showToast("JSON 불러오기 성공!", "success");
+      }
+    } catch (_) { showToast("유효한 세이브 파일이 아닙니다.", "danger"); }
+  };
+  rd.readAsText(file);
+}
+
+function startNewGameFromModal() {
+  const opts = {
+    civName: document.getElementById("ng-civ-name").value,
+    leaderName: document.getElementById("ng-leader-name").value,
+    mapType: document.getElementById("ng-map-type").value,
+    difficulty: document.getElementById("ng-difficulty").value,
+    seed: document.getElementById("ng-seed").value,
+    playerColor: document.getElementById("ng-color").value
+  };
+  G = createInitialState(opts);
+  computeEmpireRates(G);
+  G.history.push({ turn: 1, pop: G.stats.pop, gold: G.res.gold, sci: G.rates.sci, mil: G.stats.mil, tiles: countPlayerTiles(), happy: Math.round(G.stats.happy), score: G.stats.score });
+  addLog("system", "🌍 문명 여명", `<strong>${escapeHtml(G.civName)}</strong>의 지도자 ${escapeHtml(G.leaderName)}님, 시드 ${G.seed} 세계에서 인류의 역사가 시작됩니다!`);
+  centerOnCapital();
+  updateAllUI();
+  closeModal("modal-welcome");
+  SoundFX.era();
+}
+
+function loadAutoSaveAndClose() {
+  try {
+    const raw = localStorage.getItem(AUTO_SAVE_KEY);
+    if (!raw) return;
+    G = JSON.parse(raw);
+    spawnAmbientEntities();
+    computeEmpireRates(G);
+    centerOnCapital();
+    updateAllUI();
+    closeModal("modal-welcome");
+    showToast("자동 저장 이어하기 완료", "success");
+  } catch (_) {}
+}
+
+/* ============================================================================
+ * Part 12: Bootstrap Initialization
+ * ============================================================================ */
+
+window.addEventListener("load", () => {
+  worldCanvas = document.getElementById("world-canvas");
+  worldCtx = worldCanvas.getContext("2d");
+  miniCanvas = document.getElementById("minimap-canvas");
+  miniCtx = miniCanvas.getContext("2d");
+
+  for (let i = 0; i < 110; i++) {
+    weatherDrops.push({ x: Math.random() * 1.1, y: Math.random(), s: 0.45 + Math.random() * 0.65 });
+  }
+
+  resizeCanvases();
+  window.addEventListener("resize", resizeCanvases);
+  bindCanvasEvents();
+
+  // Initialize default preview world behind welcome modal
+  G = createInitialState({ seed: "202612" });
+  computeEmpireRates(G);
+  centerOnCapital();
+  updateAllUI();
+
+  if (localStorage.getItem(AUTO_SAVE_KEY)) {
+    document.getElementById("btn-continue-autosave").style.display = "inline-flex";
+  }
+  openModal("modal-welcome");
+  requestAnimationFrame(tickAnimation);
+});
 </script>
 </body>
-</html>""")
+</html>
